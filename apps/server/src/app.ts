@@ -13,6 +13,7 @@ import { kitchenRouter } from './modules/kitchen';
 import { billingRouter } from './modules/billing';
 import { cashRouter } from './modules/cash';
 import { reservationsRouter } from './modules/reservations';
+import { reportsRouter } from './modules/reports';
 import { settingsRouter } from './modules/settings';
 
 export function createApp() {
@@ -28,6 +29,7 @@ export function createApp() {
   app.use('/api/billing', billingRouter);
   app.use('/api/cash', cashRouter);
   app.use('/api/reservations', reservationsRouter);
+  app.use('/api/reports', reportsRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/kitchen', kitchenRouter);
   app.use('/api/settings', settingsRouter);
