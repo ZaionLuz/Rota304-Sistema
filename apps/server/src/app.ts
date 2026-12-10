@@ -10,6 +10,8 @@ import { menuRouter } from './modules/menu';
 import { tablesRouter } from './modules/tables';
 import { ordersRouter } from './modules/orders';
 import { kitchenRouter } from './modules/kitchen';
+import { billingRouter } from './modules/billing';
+import { cashRouter } from './modules/cash';
 import { settingsRouter } from './modules/settings';
 
 export function createApp() {
@@ -22,6 +24,8 @@ export function createApp() {
   app.use('/api/users', usersRouter);
   app.use('/api/menu', menuRouter);
   app.use('/api/tables', tablesRouter);
+  app.use('/api/billing', billingRouter);
+  app.use('/api/cash', cashRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/kitchen', kitchenRouter);
   app.use('/api/settings', settingsRouter);

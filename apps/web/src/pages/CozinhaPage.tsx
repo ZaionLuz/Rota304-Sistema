@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useMenu, useSettings } from '../lib/queries';
 import { useSocketEvent } from '../lib/socket';
 import { beep, unlockAudio } from '../lib/sound';
+import { printTicket } from '../lib/print';
 import { minutesSince, useNow } from '../lib/time';
 import { Empty, Spinner, Tabs } from '../components/ui';
 
@@ -99,6 +100,7 @@ export default function CozinhaPage() {
                 </ul>
                 <div className="flex gap-2 p-3 pt-0">
                   {next && <button className={`${next.cls} !min-h-[56px] flex-1 text-base`} disabled={move.isPending} onClick={() => move.mutate({ id: t.id, to: next.to })}>{next.label}</button>}
+                  <button className="btn-ghost !min-h-[56px] !px-3" aria-label="Imprimir comanda de produção" onClick={() => printTicket(t)}>🖨</button>
                   {t.status === 'DELIVERED' && <button className="btn-ghost flex-1" onClick={() => move.mutate({ id: t.id, to: 'READY' })}>↩ Voltar p/ pronto</button>}
                 </div>
               </article>
