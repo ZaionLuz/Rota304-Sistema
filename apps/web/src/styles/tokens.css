@@ -1,0 +1,67 @@
+/* Design tokens Rota 304 — ÚNICA fonte de cores/fontes do sistema.
+   Extraídos de Rota304---Site/index.html (:root). Ver docs/identidade-visual.md */
+:root {
+  /* paleta base do site */
+  --r-asphalt: 43 27 16;      /* #2B1B10 */
+  --r-asphalt-2: 58 38 21;    /* #3A2615 */
+  --r-asphalt-3: 74 48 24;    /* #4A3018 */
+  --r-cream: 246 241 228;     /* #F6F1E4 */
+  --r-cream-dim: 216 199 172; /* #D8C7AC */
+  --r-amber: 184 114 43;      /* #B8722B */
+  --r-amber-dark: 138 86 32;  /* #8A5620 */
+  --r-amber-light: 217 154 78;/* #D99A4E */
+  --r-orange: 240 121 15;     /* #F0790F */
+  --r-orange-dark: 194 94 10; /* #C25E0A */
+  --r-orange-light: 255 168 77;/* #FFA84D */
+  --r-steel: 185 190 196;     /* #B9BEC4 */
+  --r-ember: 194 68 41;       /* #C24429 */
+  --r-green: 122 154 85;      /* #7A9A55 */
+
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-head: 'Oswald', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+
+  --radius-sm: 6px; --radius: 8px; --radius-lg: 14px; --radius-pill: 999px;
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-btn: 0 6px 18px rgb(var(--r-orange-dark) / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  --shadow-btn-hover: 0 9px 22px rgb(var(--r-orange-dark) / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+/* Tema escuro (padrão, igual ao site) — tokens semânticos */
+:root, [data-theme='dark'] {
+  --c-bg: var(--r-asphalt);
+  --c-surface: var(--r-asphalt-2);
+  --c-surface-2: var(--r-asphalt-3);
+  --c-text: var(--r-cream);
+  --c-muted: var(--r-cream-dim);
+  --c-primary: var(--r-orange);
+  --c-primary-strong: var(--r-orange-dark);
+  --c-primary-soft: var(--r-orange-light);
+  --c-secondary: var(--r-amber);
+  --c-accent: var(--r-amber-light);
+  --c-border: var(--r-asphalt-3);
+  --c-success: var(--r-green);
+  --c-danger: var(--r-ember);
+  --c-warning: var(--r-amber-light);
+  --c-info: var(--r-steel);
+  --c-on-primary: var(--r-asphalt);
+}
+/* Tema claro derivado (creme como fundo) */
+[data-theme='light'] {
+  --c-bg: var(--r-cream);
+  --c-surface: 255 252 245;
+  --c-surface-2: var(--r-cream-dim);
+  --c-text: var(--r-asphalt);
+  --c-muted: var(--r-asphalt-3);
+  --c-primary: var(--r-orange-dark);
+  --c-primary-strong: var(--r-amber-dark);
+  --c-primary-soft: var(--r-orange);
+  --c-secondary: var(--r-amber-dark);
+  --c-accent: var(--r-amber);
+  --c-border: var(--r-cream-dim);
+  --c-success: 86 112 56;
+  --c-danger: var(--r-ember);
+  --c-warning: var(--r-amber-dark);
+  --c-info: 90 96 104;
+  --c-on-primary: var(--r-cream);
+}
