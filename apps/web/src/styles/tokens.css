@@ -45,6 +45,13 @@
   --c-warning: var(--r-amber-light);
   --c-info: var(--r-steel);
   --c-on-primary: var(--r-asphalt);
+  /* status de mesa */
+  --s-livre: var(--r-green);
+  --s-ocupada: var(--r-orange);
+  --s-aguardando: var(--r-amber-light);
+  --s-pronto: var(--r-steel);
+  --s-conta: var(--r-ember);
+  --s-reservada: var(--r-amber-dark);
 }
 /* Tema claro derivado (creme como fundo) */
 [data-theme='light'] {
@@ -64,4 +71,10 @@
   --c-warning: var(--r-amber-dark);
   --c-info: 90 96 104;
   --c-on-primary: var(--r-cream);
+  --s-livre: 86 112 56;
+  --s-ocupada: var(--r-orange-dark);
+  --s-aguardando: var(--r-amber);
+  --s-pronto: 90 96 104;
+  --s-conta: var(--r-ember);
+  --s-reservada: var(--r-amber-dark);
 }

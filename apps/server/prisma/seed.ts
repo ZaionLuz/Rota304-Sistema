@@ -53,7 +53,7 @@ export async function seed() {
     const cols = area === areas[2] ? 4 : 5;
     tables.push(await prisma.table.create({ data: {
       number: n, areaId: area.id, shape: shape as string, seats: seats as number,
-      x: 40 + ((idx as number) % cols) * 150, y: 40 + Math.floor((idx as number) / cols) * 150,
+      x: 40 + ((idx as number) % cols) * 200, y: 30 + Math.floor((idx as number) / cols) * 150,
     } }));
   }
 

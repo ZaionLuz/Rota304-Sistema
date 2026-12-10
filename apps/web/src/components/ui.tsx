@@ -91,7 +91,7 @@ export function Logo({ size = 40 }: { size?: number }) {
   return <img src="/logo.jpg" alt="Rota 304" width={size} height={size} className="rounded-full border-2 border-primary object-cover" />;
 }
 
-export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode }[] }) {
+export function Tabs<T extends string | number>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode }[] }) {
   return (
     <div role="tablist" className="flex gap-1 overflow-x-auto rounded-lg bg-surface p-1">
       {items.map((i) => (

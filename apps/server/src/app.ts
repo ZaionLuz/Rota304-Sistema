@@ -7,6 +7,8 @@ import { errorHandler, HttpError } from './lib/http';
 import { authRouter } from './modules/auth';
 import { usersRouter } from './modules/users';
 import { menuRouter } from './modules/menu';
+import { tablesRouter } from './modules/tables';
+import { ordersRouter } from './modules/orders';
 
 export function createApp() {
   const app = express();
@@ -17,6 +19,8 @@ export function createApp() {
   app.use('/api', authenticate);
   app.use('/api/users', usersRouter);
   app.use('/api/menu', menuRouter);
+  app.use('/api/tables', tablesRouter);
+  app.use('/api/orders', ordersRouter);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Rota da API não encontrada')));
 
   const uploads = path.resolve('uploads');

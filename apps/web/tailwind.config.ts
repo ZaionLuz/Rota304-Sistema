@@ -3,6 +3,7 @@ import type { Config } from 'tailwindcss';
 const c = (v: string) => `rgb(var(--${v}) / <alpha-value>)`;
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  safelist: [{ pattern: /(bg|border|text)-status-(LIVRE|OCUPADA|AGUARDANDO|PRONTO|CONTA|RESERVADA)/ }],
   theme: {
     colors: {
       transparent: 'transparent', current: 'currentColor',
@@ -10,6 +11,7 @@ export default {
       primary: { DEFAULT: c('c-primary'), strong: c('c-primary-strong'), soft: c('c-primary-soft') },
       secondary: c('c-secondary'), accent: c('c-accent'), border: c('c-border'), 'on-primary': c('c-on-primary'),
       success: c('c-success'), danger: c('c-danger'), warning: c('c-warning'), info: c('c-info'),
+      status: { LIVRE: c('s-livre'), OCUPADA: c('s-ocupada'), AGUARDANDO: c('s-aguardando'), PRONTO: c('s-pronto'), CONTA: c('s-conta'), RESERVADA: c('s-reservada') },
       // paleta fixa do site (gráficos, status)
       brand: {
         asphalt: c('r-asphalt'), cream: c('r-cream'), amber: c('r-amber'), 'amber-light': c('r-amber-light'), 'amber-dark': c('r-amber-dark'),
