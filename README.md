@@ -39,6 +39,14 @@ Pronto. O comando cria o banco SQLite (se não existir), carrega os dados de exe
 
 **Zerar os dados de exemplo:** pare o sistema, apague `apps/server/prisma/rota304.db` e rode `npm run dev` de novo.
 
+## Link HTTPS para testar no celular (demo)
+
+```bash
+npm run demo
+```
+
+Compila o app, sobe em http://localhost:3304 e cria um túnel HTTPS gratuito (Cloudflare). No terminal aparece um link `https://xxxx.trycloudflare.com`: abra no celular (funciona até no 4G) e use "Adicionar à tela inicial". O link muda a cada execução e some quando você fecha o terminal (Ctrl+C). Quem tiver o link acessa a tela de login, então use só para testes.
+
 ## Instalar no celular/tablet (PWA)
 
 Em produção (`npm start`, servido por HTTPS ou `localhost`), abra o endereço no Chrome/Safari e use **"Adicionar à tela inicial"**. O app abre em tela cheia com o ícone da Rota 304.
