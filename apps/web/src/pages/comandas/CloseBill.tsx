@@ -10,7 +10,7 @@ import { useSettings } from '../../lib/queries';
 import { printBill } from '../../lib/print';
 import { toast } from '../../lib/toast';
 import type { Order } from '../../lib/types';
-import { Field, Modal, Money, Spinner, Tabs } from '../../components/ui';
+import { Modal, Money, Spinner, Tabs } from '../../components/ui';
 import { MoneyInput } from '../../components/MoneyInput';
 import { requestManagerAuth } from '../../components/ManagerAuth';
 import { useOrder } from './OrderDetail';
