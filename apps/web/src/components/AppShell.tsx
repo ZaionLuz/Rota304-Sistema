@@ -25,6 +25,8 @@ export default function AppShell() {
   const [theme, setTheme] = useState(getTheme());
   const [online, setOnline] = useState(navigator.onLine);
   const [pending, setPending] = useState(pendingCount());
+  const [tv, setTv] = useState(false);
+  useEffect(() => { const f = () => setTv(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
   const items = NAV.filter((n) => can(user?.role, n.perm));
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function AppShell() {
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-surface p-3 md:flex">
+      <aside className={`sticky top-0 hidden h-dvh ${tv ? '!hidden' : ''} w-56 shrink-0 flex-col border-r border-border bg-surface p-3 md:flex`}>
         <div className="mb-6 flex items-center gap-3 px-2"><Logo /><span className="font-display text-3xl leading-none">ROTA 304</span></div>
         <nav className="flex flex-1 flex-col gap-1" aria-label="Principal">
           {items.map((n) => (
@@ -55,7 +57,7 @@ export default function AppShell() {
         <UserBox />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-bg/90 px-4 py-2 backdrop-blur">
+        <header className={`sticky top-0 z-20 ${tv ? '!hidden' : ''} flex items-center gap-2 border-b border-border bg-bg/90 px-4 py-2 backdrop-blur`}>
           <div className="flex items-center gap-2 md:hidden"><Logo size={32} /><span className="font-display text-2xl">ROTA 304</span></div>
           <div className="ml-auto flex items-center gap-2">
             {!online && <span className="chip bg-danger text-brand-cream">● Offline</span>}

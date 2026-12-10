@@ -9,6 +9,8 @@ import { usersRouter } from './modules/users';
 import { menuRouter } from './modules/menu';
 import { tablesRouter } from './modules/tables';
 import { ordersRouter } from './modules/orders';
+import { kitchenRouter } from './modules/kitchen';
+import { settingsRouter } from './modules/settings';
 
 export function createApp() {
   const app = express();
@@ -21,6 +23,8 @@ export function createApp() {
   app.use('/api/menu', menuRouter);
   app.use('/api/tables', tablesRouter);
   app.use('/api/orders', ordersRouter);
+  app.use('/api/kitchen', kitchenRouter);
+  app.use('/api/settings', settingsRouter);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Rota da API não encontrada')));
 
   const uploads = path.resolve('uploads');

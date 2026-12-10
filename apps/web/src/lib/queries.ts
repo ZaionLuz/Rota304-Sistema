@@ -20,3 +20,9 @@ export function useOpenOrders() {
 export function useWaiters() {
   return useQuery({ queryKey: ['waiters'], queryFn: () => api.get<{ id: number; name: string }[]>('/auth/waiters'), staleTime: 300_000 });
 }
+
+import type { RestaurantSettings } from '@rota/shared';
+export function useSettings() {
+  useLiveInvalidate(['settings'], [['settings']]);
+  return useQuery({ queryKey: ['settings'], queryFn: () => api.get<RestaurantSettings>('/settings'), staleTime: 60_000 });
+}
