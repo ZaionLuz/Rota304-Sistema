@@ -14,7 +14,7 @@
     "seed": "npm run seed -w apps/server",
     "start": "npm run build && npm run db:setup -w apps/server && npm run start -w apps/server",
     "typecheck": "tsc --noEmit -p apps/server && tsc --noEmit -p apps/web",
-    "demo": "npm start & npx -y cloudflared tunnel --url http://localhost:3304"
+    "demo": "npm run build && npm run db:setup -w apps/server && concurrently -k -n app,tunel -c yellow,cyan \"npm run start -w apps/server\" \"npx -y cloudflared tunnel --url http://localhost:3304\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
