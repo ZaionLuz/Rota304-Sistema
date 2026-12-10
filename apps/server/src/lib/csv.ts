@@ -9,7 +9,7 @@ export function toCSV(rows: (string | number | boolean | null | undefined)[][]) 
 export function parseCSV(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cur = '', q = false;
-  const t = text.replace(/^﻿/, '');
+  const t = text.replace(/^\uFEFF/, '');
   const sep = (t.split('\n')[0].match(/;/g)?.length ?? 0) >= (t.split('\n')[0].match(/,/g)?.length ?? 0) ? ';' : ',';
   for (let i = 0; i < t.length; i++) {
     const ch = t[i];
