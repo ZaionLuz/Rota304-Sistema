@@ -21,7 +21,7 @@ export async function seed() {
     { name: 'Maria', pinHash: h('2222'), role: 'GARCOM' },
     { name: 'Pedro', pinHash: h('3333'), role: 'GARCOM' },
   ];
-  const users = [];
+  const users: { id: number; name: string }[] = [];
   for (const data of userData) users.push(await prisma.user.create({ data }));
   const waiters = users.slice(4);
 
@@ -30,7 +30,7 @@ export async function seed() {
   const sectors: Record<string, { id: number }> = {};
   for (const [name, icon] of [['Cozinha', '🔥'], ['Bar', '🥤'], ['Sobremesas', '🍮']]) sectors[name] = await prisma.productionSector.create({ data: { name, icon } });
 
-  const products = [];
+  const products: { id: number; price: number; sectorId: number; name: string }[] = [];
   for (const [ci, c] of CATEGORIES.entries()) {
     const cat = await prisma.category.create({ data: { name: c.name, icon: c.icon, order: ci } });
     for (const [name, price, description, x = {}] of c.items) {
@@ -43,9 +43,9 @@ export async function seed() {
   }
 
   // Mapa: Salão (1-10), Varanda (11-16), Balcão (17-20)
-  const areas = [];
+  const areas: { id: number }[] = [];
   for (const [order, name] of ['Salão', 'Varanda', 'Balcão'].entries()) areas.push(await prisma.area.create({ data: { name, order } }));
-  const tables = [];
+  const tables: { id: number }[] = [];
   for (let n = 1; n <= 20; n++) {
     const [area, idx, shape, seats] =
       n <= 10 ? [areas[0], n - 1, n % 3 === 0 ? 'rect' : n % 2 ? 'square' : 'round', n % 3 === 0 ? 6 : 4] :

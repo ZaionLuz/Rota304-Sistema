@@ -1,10 +1,24 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/** Tailwind 3 + Vite 8: força recompilar o CSS quando um componente muda (novas classes). */
+const tailwindRefresh = (): Plugin => ({
+  name: 'tailwind-refresh',
+  handleHotUpdate({ file, server, modules }) {
+    if (!/\.(tsx?|html)$/.test(file)) return;
+    const css = server.moduleGraph.getModulesByFile(path.resolve(__dirname, 'src/styles/index.css'));
+    if (!css) return;
+    css.forEach((m) => server.moduleGraph.invalidateModule(m));
+    return [...modules, ...css];
+  },
+});
 
 export default defineConfig({
   plugins: [
     react(),
+    tailwindRefresh(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo.jpg', 'favicon.png'],
