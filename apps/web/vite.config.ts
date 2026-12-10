@@ -8,7 +8,7 @@ const tailwindRefresh = (): Plugin => ({
   name: 'tailwind-refresh',
   handleHotUpdate({ file, server, modules }) {
     if (!/\.(tsx?|html)$/.test(file)) return;
-    const css = server.moduleGraph.getModulesByFile(path.resolve(__dirname, 'src/styles/index.css'));
+    const css = server.moduleGraph.getModulesByFile(path.resolve(import.meta.dirname, 'src/styles/index.css'));
     if (!css) return;
     css.forEach((m) => server.moduleGraph.invalidateModule(m));
     return [...modules, ...css];
