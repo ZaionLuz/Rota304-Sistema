@@ -23,10 +23,23 @@ export default function OrderList() {
   return (
     <>
       <PageHeader kicker="Tudo que está rodando" title="Comandas abertas">
-        <Tabs value={filter} onChange={setFilter} items={[{ value: 'minhas', label: 'Minhas' }, { value: 'todas', label: 'Todas' }]} />
-        <button className="btn-primary" onClick={() => setNewOpen(true)}>+ Comanda avulsa</button>
+        <Tabs
+          value={filter}
+          onChange={setFilter}
+          items={[
+            { value: 'minhas', label: 'Minhas' },
+            { value: 'todas', label: 'Todas' },
+          ]}
+        />
+        <button className="btn-primary" onClick={() => setNewOpen(true)}>
+          + Comanda avulsa
+        </button>
       </PageHeader>
-      {list.length === 0 ? <Empty icon="🧾" title="Nenhuma comanda aberta">Abra uma mesa no mapa ou crie uma comanda avulsa.</Empty> : (
+      {list.length === 0 ? (
+        <Empty icon="🧾" title="Nenhuma comanda aberta">
+          Abra uma mesa no mapa ou crie uma comanda avulsa.
+        </Empty>
+      ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((o) => {
             const pending = o.items.filter((i) => i.status === 'PENDING').length;
@@ -37,7 +50,10 @@ export default function OrderList() {
                   <h2 className="font-display text-3xl leading-none">{orderTitle(o)}</h2>
                   <Money v={o.totals.total} className="text-lg text-primary" />
                 </div>
-                <p className="text-sm text-muted">👥 {o.people} · ⏱ {elapsed(o.openedAt, now)} · 🧑‍🍳 {o.waiter.name} · {o.items.filter((i) => i.status !== 'CANCELED').length} itens</p>
+                <p className="text-sm text-muted">
+                  👥 {o.people} · ⏱ {elapsed(o.openedAt, now)} · 🧑‍🍳 {o.waiter.name} ·{' '}
+                  {o.items.filter((i) => i.status !== 'CANCELED').length} itens
+                </p>
                 <div className="flex gap-2">
                   {pending > 0 && <span className="chip bg-status-AGUARDANDO text-brand-asphalt">{pending} não enviado(s)</span>}
                   {ready > 0 && <span className="chip animate-pulse bg-status-PRONTO text-brand-asphalt">{ready} pronto(s) p/ servir</span>}
@@ -59,14 +75,42 @@ function NewOrderModal({ open, onClose }: { open: boolean; onClose: () => void }
   const [people, setPeople] = useState(1);
   const create = useMutation({
     mutationFn: () => api.post<Order>('/orders', { type, customerName: name, people }),
-    onSuccess: (o) => { onClose(); setName(''); nav(`/comandas/${o.id}`); },
+    onSuccess: (o) => {
+      onClose();
+      setName('');
+      nav(`/comandas/${o.id}`);
+    },
   });
   return (
-    <Modal open={open} onClose={onClose} title="Nova comanda avulsa" footer={<button className="btn-primary" disabled={create.isPending} form="nova" type="submit">Abrir comanda</button>}>
-      <form id="nova" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-        <Tabs value={type} onChange={setType} items={(['BALCAO', 'RETIRADA', 'DELIVERY'] as const).map((t) => ({ value: t, label: ORDER_TYPE_LABEL[t] }))} />
-        <Field label="Nome do cliente"><input value={name} onChange={(e) => setName(e.target.value)} required autoFocus placeholder="Ex.: Caminhoneiro Zé" /></Field>
-        <Field label="Pessoas"><input type="number" min={1} value={people} onChange={(e) => setPeople(+e.target.value)} /></Field>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Nova comanda avulsa"
+      footer={
+        <button className="btn-primary" disabled={create.isPending} form="nova" type="submit">
+          Abrir comanda
+        </button>
+      }
+    >
+      <form
+        id="nova"
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          create.mutate();
+        }}
+      >
+        <Tabs
+          value={type}
+          onChange={setType}
+          items={(['BALCAO', 'RETIRADA', 'DELIVERY'] as const).map((t) => ({ value: t, label: ORDER_TYPE_LABEL[t] }))}
+        />
+        <Field label="Nome do cliente">
+          <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus placeholder="Ex.: Caminhoneiro Zé" />
+        </Field>
+        <Field label="Pessoas">
+          <input type="number" min={1} value={people} onChange={(e) => setPeople(+e.target.value)} />
+        </Field>
       </form>
     </Modal>
   );

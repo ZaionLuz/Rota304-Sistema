@@ -13,7 +13,9 @@ const issue = (u: { id: number; name: string; role: string }) => {
 
 /** Lista pública de garçons ativos para a tela de PIN */
 authRouter.get('/waiters', async (_req, res) => {
-  res.json(await prisma.user.findMany({ where: { role: 'GARCOM', active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }));
+  res.json(
+    await prisma.user.findMany({ where: { role: 'GARCOM', active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+  );
 });
 
 authRouter.post('/pin', async (req, res) => {

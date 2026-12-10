@@ -17,6 +17,8 @@ void flushQueue();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={qc}><App /></QueryClientProvider>
+    <QueryClientProvider client={qc}>
+      <App />
+    </QueryClientProvider>
   </StrictMode>,
 );

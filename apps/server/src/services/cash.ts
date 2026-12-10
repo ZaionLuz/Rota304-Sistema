@@ -24,7 +24,14 @@ export async function sessionSummary(sessionId: number, db: Tx = prisma) {
   const counted = s.countedJson ? (JSON.parse(s.countedJson) as Record<PaymentMethod, number>) : null;
   const diff = counted ? Object.fromEntries(PAYMENT_METHODS.map((m) => [m, (counted[m] ?? 0) - expected[m]])) : null;
   return {
-    session: { ...s, countedJson: undefined, expectedJson: undefined }, byMethod, suprimentos: supr, sangrias: sang, expected, counted, diff,
-    totalSales: Object.values(byMethod).reduce((a, b) => a + b, 0), orders,
+    session: { ...s, countedJson: undefined, expectedJson: undefined },
+    byMethod,
+    suprimentos: supr,
+    sangrias: sang,
+    expected,
+    counted,
+    diff,
+    totalSales: Object.values(byMethod).reduce((a, b) => a + b, 0),
+    orders,
   };
 }

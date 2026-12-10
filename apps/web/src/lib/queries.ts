@@ -11,7 +11,11 @@ export function useMenu() {
 import type { Area, Order, TableInfo } from './types';
 export function useTables() {
   useLiveInvalidate(['tables'], [['tables']]);
-  return useQuery({ queryKey: ['tables'], queryFn: () => api.get<{ areas: Area[]; tables: TableInfo[] }>('/tables'), refetchInterval: 60_000 });
+  return useQuery({
+    queryKey: ['tables'],
+    queryFn: () => api.get<{ areas: Area[]; tables: TableInfo[] }>('/tables'),
+    refetchInterval: 60_000,
+  });
 }
 export function useOpenOrders() {
   useLiveInvalidate(['orders'], [['orders']]);

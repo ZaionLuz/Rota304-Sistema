@@ -1,13 +1,26 @@
 import { useAuth } from './auth';
 import { toast } from './toast';
 
-export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
-interface Opts { queueable?: boolean; raw?: boolean }
+interface Opts {
+  queueable?: boolean;
+  raw?: boolean;
+}
 const QUEUE_KEY = 'rota304.fila-offline';
 type Queued = { method: string; path: string; body: unknown; at: number };
 const readQueue = (): Queued[] => JSON.parse(localStorage.getItem(QUEUE_KEY) ?? '[]');
-const writeQueue = (q: Queued[]) => { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); window.dispatchEvent(new Event('fila-offline')); };
+const writeQueue = (q: Queued[]) => {
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  window.dispatchEvent(new Event('fila-offline'));
+};
 export const pendingCount = () => readQueue().length;
 
 async function request<T>(method: string, path: string, body?: unknown, opts: Opts = {}): Promise<T> {
@@ -16,7 +29,10 @@ async function request<T>(method: string, path: string, body?: unknown, opts: Op
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -27,7 +43,9 @@ async function request<T>(method: string, path: string, body?: unknown, opts: Op
     }
     throw new ApiError(0, 'Sem conexão com o servidor. Verifique a internet/Wi-Fi.');
   }
-  if (res.status === 401 && token) { useAuth.getState().logout(); }
+  if (res.status === 401 && token) {
+    useAuth.getState().logout();
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new ApiError(res.status, data.error ?? `Erro ${res.status}`);
@@ -57,7 +75,9 @@ export async function flushQueue() {
   if (!q.length) return;
   const failed: Queued[] = [];
   for (const item of q) {
-    try { await request(item.method, item.path, item.body); } catch (e) {
+    try {
+      await request(item.method, item.path, item.body);
+    } catch (e) {
       if (e instanceof ApiError && e.status === 0) failed.push(item);
       else toast(`Item offline não sincronizado: ${(e as Error).message}`, 'error');
     }

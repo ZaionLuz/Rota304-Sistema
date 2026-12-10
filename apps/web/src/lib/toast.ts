@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 export type ToastKind = 'success' | 'error' | 'warning' | 'info';
-interface T { id: number; text: string; kind: ToastKind }
+interface T {
+  id: number;
+  text: string;
+  kind: ToastKind;
+}
 export const useToasts = create<{ items: T[] }>(() => ({ items: [] }));
 let n = 0;
 export function toast(text: string, kind: ToastKind = 'info') {

@@ -13,7 +13,10 @@ import { parseCSV, toCSV } from '../lib/csv';
 export const menuRouter = Router();
 type ProductRow = Awaited<ReturnType<typeof prisma.product.findFirstOrThrow>>;
 export const productView = ({ variantsJson, addonsJson, ...p }: ProductRow) => ({
-  ...p, variants: JSON.parse(variantsJson), addons: JSON.parse(addonsJson), lowStock: p.trackStock && p.stock <= p.minStock,
+  ...p,
+  variants: JSON.parse(variantsJson),
+  addons: JSON.parse(addonsJson),
+  lowStock: p.trackStock && p.stock <= p.minStock,
 });
 const changed = () => emit('menu');
 
@@ -29,17 +32,23 @@ menuRouter.get('/', requirePerm('cardapio.ver'), async (_req, res) => {
 // ── Categorias
 menuRouter.post('/categories', requirePerm('cardapio.editar'), async (req, res) => {
   const c = await prisma.category.create({ data: parse(categorySchema, req.body) });
-  await audit(req, 'criar', 'categoria', c.id, { name: c.name }); changed(); res.status(201).json(c);
+  await audit(req, 'criar', 'categoria', c.id, { name: c.name });
+  changed();
+  res.status(201).json(c);
 });
 menuRouter.put('/categories/:id', requirePerm('cardapio.editar'), async (req, res) => {
   const c = await prisma.category.update({ where: { id: idParam(req) }, data: parse(categorySchema, req.body) });
-  changed(); res.json(c);
+  changed();
+  res.json(c);
 });
 menuRouter.delete('/categories/:id', requirePerm('cardapio.editar'), async (req, res) => {
   const id = idParam(req);
-  if (await prisma.product.count({ where: { categoryId: id } })) throw new HttpError(409, 'Categoria tem produtos. Mova ou exclua os produtos antes.');
+  if (await prisma.product.count({ where: { categoryId: id } }))
+    throw new HttpError(409, 'Categoria tem produtos. Mova ou exclua os produtos antes.');
   await prisma.category.delete({ where: { id } });
-  await audit(req, 'excluir', 'categoria', id); changed(); res.status(204).end();
+  await audit(req, 'excluir', 'categoria', id);
+  changed();
+  res.status(204).end();
 });
 
 // ── Produtos
@@ -49,7 +58,9 @@ const toData = (d: z.infer<typeof productSchema>) => {
 };
 menuRouter.post('/products', requirePerm('cardapio.editar'), async (req, res) => {
   const p = await prisma.product.create({ data: toData(parse(productSchema, req.body)) });
-  await audit(req, 'criar', 'produto', p.id, { name: p.name, price: p.price }); changed(); res.status(201).json(productView(p));
+  await audit(req, 'criar', 'produto', p.id, { name: p.name, price: p.price });
+  changed();
+  res.status(201).json(productView(p));
 });
 menuRouter.put('/products/:id', requirePerm('cardapio.editar'), async (req, res) => {
   const id = idParam(req);
@@ -57,20 +68,25 @@ menuRouter.put('/products/:id', requirePerm('cardapio.editar'), async (req, res)
   if (!before) throw notFound('Produto');
   const p = await prisma.product.update({ where: { id }, data: toData(parse(productSchema, req.body)) });
   if (before.price !== p.price) await audit(req, 'alterar_preco', 'produto', id, { name: p.name, de: before.price, para: p.price });
-  changed(); res.json(productView(p));
+  changed();
+  res.json(productView(p));
 });
 /** Pausar/ativar rápido (também usado pela cozinha quando acaba algo) */
 menuRouter.patch('/products/:id/active', requirePerm('cardapio.editar', 'cozinha.ver'), async (req, res) => {
   const { active } = parse(z.object({ active: z.boolean() }), req.body);
   const p = await prisma.product.update({ where: { id: idParam(req) }, data: { active } });
-  await audit(req, active ? 'ativar' : 'pausar', 'produto', p.id, { name: p.name }); changed(); res.json(productView(p));
+  await audit(req, active ? 'ativar' : 'pausar', 'produto', p.id, { name: p.name });
+  changed();
+  res.json(productView(p));
 });
 menuRouter.delete('/products/:id', requirePerm('cardapio.editar'), async (req, res) => {
   const id = idParam(req);
   if (await prisma.orderItem.count({ where: { productId: id } }))
     throw new HttpError(409, 'Produto já foi vendido e não pode ser excluído — pause-o em vez disso.');
   await prisma.product.delete({ where: { id } });
-  await audit(req, 'excluir', 'produto', id); changed(); res.status(204).end();
+  await audit(req, 'excluir', 'produto', id);
+  changed();
+  res.status(204).end();
 });
 
 /** Upload de foto em dataURL (base64) */
@@ -86,20 +102,58 @@ menuRouter.post('/upload', requirePerm('cardapio.editar'), async (req, res) => {
 });
 
 // ── Setores de produção
-const sectorSchema = z.object({ name: z.string().trim().min(2), icon: z.string().default('🔥'), printer: z.string().nullable().optional() });
+const sectorSchema = z.object({
+  name: z.string().trim().min(2),
+  icon: z.string().default('🔥'),
+  printer: z.string().nullable().optional(),
+});
 menuRouter.post('/sectors', requirePerm('admin.gerir'), async (req, res) => {
-  const s = await prisma.productionSector.create({ data: parse(sectorSchema, req.body) }); changed(); res.status(201).json(s);
+  const s = await prisma.productionSector.create({ data: parse(sectorSchema, req.body) });
+  changed();
+  res.status(201).json(s);
 });
 menuRouter.put('/sectors/:id', requirePerm('admin.gerir'), async (req, res) => {
-  const s = await prisma.productionSector.update({ where: { id: idParam(req) }, data: parse(sectorSchema, req.body) }); changed(); res.json(s);
+  const s = await prisma.productionSector.update({ where: { id: idParam(req) }, data: parse(sectorSchema, req.body) });
+  changed();
+  res.json(s);
 });
 
 // ── CSV
-const HEAD = ['nome', 'categoria', 'setor', 'preco', 'descricao', 'ativo', 'destaque', 'controla_estoque', 'estoque', 'estoque_minimo', 'variacoes_json', 'adicionais_json', 'ficha_tecnica'];
+const HEAD = [
+  'nome',
+  'categoria',
+  'setor',
+  'preco',
+  'descricao',
+  'ativo',
+  'destaque',
+  'controla_estoque',
+  'estoque',
+  'estoque_minimo',
+  'variacoes_json',
+  'adicionais_json',
+  'ficha_tecnica',
+];
 menuRouter.get('/export.csv', requirePerm('cardapio.editar'), async (_req, res) => {
-  const ps = await prisma.product.findMany({ include: { category: true, sector: true }, orderBy: [{ categoryId: 'asc' }, { name: 'asc' }] });
-  const rows = ps.map((p) => [p.name, p.category.name, p.sector.name, formatBRL(p.price).replace(/[^\d,.]/g, ''), p.description, p.active ? 'sim' : 'nao',
-    p.featured ? 'sim' : 'nao', p.trackStock ? 'sim' : 'nao', p.stock, p.minStock, p.variantsJson, p.addonsJson, p.recipe]);
+  const ps = await prisma.product.findMany({
+    include: { category: true, sector: true },
+    orderBy: [{ categoryId: 'asc' }, { name: 'asc' }],
+  });
+  const rows = ps.map((p) => [
+    p.name,
+    p.category.name,
+    p.sector.name,
+    formatBRL(p.price).replace(/[^\d,.]/g, ''),
+    p.description,
+    p.active ? 'sim' : 'nao',
+    p.featured ? 'sim' : 'nao',
+    p.trackStock ? 'sim' : 'nao',
+    p.stock,
+    p.minStock,
+    p.variantsJson,
+    p.addonsJson,
+    p.recipe,
+  ]);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="cardapio-rota304.csv"');
   res.send(toCSV([HEAD, ...rows]));
@@ -114,37 +168,50 @@ menuRouter.post('/import', requirePerm('cardapio.editar'), async (req, res) => {
   const sectors = await prisma.productionSector.findMany();
   const yes = (v?: string) => /^(sim|s|1|true|x)$/i.test(v?.trim() ?? '');
   const errors: string[] = [];
-  let created = 0, updated = 0;
+  let created = 0,
+    updated = 0;
   await prisma.$transaction(async (tx) => {
     for (const [i, r] of rows.entries()) {
-      const get = (n: string) => (col(n) >= 0 ? r[col(n)]?.trim() ?? '' : '');
+      const get = (n: string) => (col(n) >= 0 ? (r[col(n)]?.trim() ?? '') : '');
       try {
         const existing = (await tx.product.findMany({ where: { name: get('nome') } }))[0];
         // colunas ausentes no CSV mantêm o valor atual do produto
         const has = (n: string) => col(n) >= 0;
         const catName = get('categoria');
         const cat = (await tx.category.findUnique({ where: { name: catName } })) ?? (await tx.category.create({ data: { name: catName } }));
-        const sector = sectors.find((s) => s.name.toLowerCase() === get('setor').toLowerCase()) ?? sectors.find((s) => s.id === existing?.sectorId) ?? sectors[0];
+        const sector =
+          sectors.find((s) => s.name.toLowerCase() === get('setor').toLowerCase()) ??
+          sectors.find((s) => s.id === existing?.sectorId) ??
+          sectors[0];
         const data = parse(productSchema, {
-          name: get('nome'), categoryId: cat.id, sectorId: sector.id, price: parseBRL(get('preco')),
-          description: has('descricao') ? get('descricao') : existing?.description ?? '',
-          active: has('ativo') ? yes(get('ativo')) : existing?.active ?? true,
-          featured: has('destaque') ? yes(get('destaque')) : existing?.featured ?? false,
-          trackStock: has('controla_estoque') ? yes(get('controla_estoque')) : existing?.trackStock ?? false,
-          stock: has('estoque') ? Number(get('estoque')) || 0 : existing?.stock ?? 0,
-          minStock: has('estoque_minimo') ? Number(get('estoque_minimo')) || 0 : existing?.minStock ?? 0,
-          recipe: has('ficha_tecnica') ? get('ficha_tecnica') : existing?.recipe ?? '',
+          name: get('nome'),
+          categoryId: cat.id,
+          sectorId: sector.id,
+          price: parseBRL(get('preco')),
+          description: has('descricao') ? get('descricao') : (existing?.description ?? ''),
+          active: has('ativo') ? yes(get('ativo')) : (existing?.active ?? true),
+          featured: has('destaque') ? yes(get('destaque')) : (existing?.featured ?? false),
+          trackStock: has('controla_estoque') ? yes(get('controla_estoque')) : (existing?.trackStock ?? false),
+          stock: has('estoque') ? Number(get('estoque')) || 0 : (existing?.stock ?? 0),
+          minStock: has('estoque_minimo') ? Number(get('estoque_minimo')) || 0 : (existing?.minStock ?? 0),
+          recipe: has('ficha_tecnica') ? get('ficha_tecnica') : (existing?.recipe ?? ''),
           variants: JSON.parse((has('variacoes_json') ? get('variacoes_json') : existing?.variantsJson) || '[]'),
           addons: JSON.parse((has('adicionais_json') ? get('adicionais_json') : existing?.addonsJson) || '[]'),
         });
         if (!data.price) throw new Error('Preço inválido');
-        if (existing) { await tx.product.update({ where: { id: existing.id }, data: toData(data) }); updated++; }
-        else { await tx.product.create({ data: toData(data) }); created++; }
+        if (existing) {
+          await tx.product.update({ where: { id: existing.id }, data: toData(data) });
+          updated++;
+        } else {
+          await tx.product.create({ data: toData(data) });
+          created++;
+        }
       } catch (e) {
         errors.push(`Linha ${i + 2}: ${(e as Error).message}`);
       }
     }
   });
   await audit(req, 'importar_csv', 'cardapio', null, { created, updated, errors: errors.length });
-  changed(); res.json({ created, updated, errors });
+  changed();
+  res.json({ created, updated, errors });
 });

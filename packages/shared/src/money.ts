@@ -1,6 +1,5 @@
 /** Todos os valores em centavos (inteiros). */
-export const formatBRL = (cents: number) =>
-  (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const formatBRL = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /** "12,50" | "12.50" | "1.234,56" -> centavos */
 export function parseBRL(input: string): number {

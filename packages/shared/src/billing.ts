@@ -1,7 +1,12 @@
 import { applyRate } from './money';
 import type { PaymentMethod } from './domain';
 
-export interface BillItem { id?: number; unitPrice: number; qty: number; canceled?: boolean }
+export interface BillItem {
+  id?: number;
+  unitPrice: number;
+  qty: number;
+  canceled?: boolean;
+}
 export interface BillInput {
   items: BillItem[];
   serviceRate: number; // bp; 0 = sem taxa
@@ -10,7 +15,13 @@ export interface BillInput {
   couvert?: number; // por pessoa
   people?: number;
 }
-export interface BillTotals { subtotal: number; discount: number; service: number; couvert: number; total: number }
+export interface BillTotals {
+  subtotal: number;
+  discount: number;
+  service: number;
+  couvert: number;
+  total: number;
+}
 
 export const itemTotal = (i: BillItem) => (i.canceled ? 0 : i.unitPrice * i.qty);
 
@@ -71,8 +82,17 @@ export function distribute(total: number, weights: number[]): number[] {
   return out;
 }
 
-export interface PaymentInput { method: PaymentMethod; amount: number; received?: number }
-export interface PaymentResult { method: PaymentMethod; amount: number; received: number; change: number }
+export interface PaymentInput {
+  method: PaymentMethod;
+  amount: number;
+  received?: number;
+}
+export interface PaymentResult {
+  method: PaymentMethod;
+  amount: number;
+  received: number;
+  change: number;
+}
 
 /**
  * Valida pagamentos: só dinheiro pode exceder (gera troco). Retorna troco e falta.

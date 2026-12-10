@@ -1,6 +1,14 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { addItemSchema, cancelItemSchema, managerAuthSchema, openOrderSchema, type Addon, type ItemOption, type VariantGroup } from '@rota/shared';
+import {
+  addItemSchema,
+  cancelItemSchema,
+  managerAuthSchema,
+  openOrderSchema,
+  type Addon,
+  type ItemOption,
+  type VariantGroup,
+} from '@rota/shared';
 import { prisma, type Tx } from '../db';
 import { authorizeManager, requirePerm } from '../lib/auth';
 import { HttpError, idParam, notFound, parse } from '../lib/http';
@@ -12,7 +20,10 @@ import { getOpenOrder, orderInclude, partialTotals } from '../services/orders';
 export const ordersRouter = Router();
 ordersRouter.use(requirePerm('comandas.lancar', 'comandas.fechar'));
 
-export const ordersChanged = () => { emit('orders'); emit('tables'); };
+export const ordersChanged = () => {
+  emit('orders');
+  emit('tables');
+};
 type FullOrder = Awaited<ReturnType<typeof getOpenOrder>>;
 export const orderView = (o: FullOrder) => ({
   ...o,
@@ -30,7 +41,9 @@ async function masterTable(tableId: number, db: Tx = prisma) {
 ordersRouter.get('/', async (req, res) => {
   const mine = req.query.mine === '1';
   const orders = await prisma.order.findMany({
-    where: { status: 'OPEN', ...(mine ? { waiterId: req.user!.id } : {}) }, include: orderInclude, orderBy: { openedAt: 'asc' },
+    where: { status: 'OPEN', ...(mine ? { waiterId: req.user!.id } : {}) },
+    include: orderInclude,
+    orderBy: { openedAt: 'asc' },
   });
   res.json(orders.map(orderView));
 });
@@ -48,37 +61,56 @@ ordersRouter.post('/', async (req, res) => {
     let tableId: number | null = null;
     if (d.type === 'MESA') {
       const t = await masterTable(d.tableId!, tx);
-      if (await tx.order.findFirst({ where: { tableId: t.id, status: 'OPEN' } })) throw new HttpError(409, `Mesa ${t.number} já está aberta`);
+      if (await tx.order.findFirst({ where: { tableId: t.id, status: 'OPEN' } }))
+        throw new HttpError(409, `Mesa ${t.number} já está aberta`);
       tableId = t.id;
       await tx.table.update({ where: { id: t.id }, data: { callingBill: false } });
       await tx.reservation.updateMany({
-        where: { tableId: t.id, status: 'CONFIRMED', date: { gte: new Date(Date.now() - 3 * 3600e3), lte: new Date(Date.now() + 2 * 3600e3) } },
+        where: {
+          tableId: t.id,
+          status: 'CONFIRMED',
+          date: { gte: new Date(Date.now() - 3 * 3600e3), lte: new Date(Date.now() + 2 * 3600e3) },
+        },
         data: { status: 'SEATED' },
       });
     }
     return tx.order.create({
       data: {
-        type: d.type, tableId, customerName: d.customerName || null, people: d.people, waiterId: req.user!.id,
-        serviceRate: d.type === 'MESA' ? s.serviceRate : 0, couvert: s.couvertEnabled && d.type === 'MESA' ? s.couvert : 0,
+        type: d.type,
+        tableId,
+        customerName: d.customerName || null,
+        people: d.people,
+        waiterId: req.user!.id,
+        serviceRate: d.type === 'MESA' ? s.serviceRate : 0,
+        couvert: s.couvertEnabled && d.type === 'MESA' ? s.couvert : 0,
       },
       include: orderInclude,
     });
   });
   await audit(req, 'abrir_comanda', 'comanda', order.id, { tipo: d.type, mesa: order.table?.number, pessoas: d.people });
-  ordersChanged(); emit('reservations');
+  ordersChanged();
+  emit('reservations');
   res.status(201).json(orderView(order));
 });
 
 ordersRouter.patch('/:id', async (req, res) => {
   const id = idParam(req);
   await getOpenOrder(id);
-  const d = parse(z.object({ people: z.number().int().min(1).max(50).optional(), customerName: z.string().max(80).nullable().optional() }), req.body);
+  const d = parse(
+    z.object({ people: z.number().int().min(1).max(50).optional(), customerName: z.string().max(80).nullable().optional() }),
+    req.body,
+  );
   await prisma.order.update({ where: { id }, data: d });
-  ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Preço final do item = preço base + variações + adicionais */
-export function priceItem(p: { price: number; variantsJson: string; addonsJson: string; name: string }, variants: Record<string, string>, addons: string[]) {
+export function priceItem(
+  p: { price: number; variantsJson: string; addonsJson: string; name: string },
+  variants: Record<string, string>,
+  addons: string[],
+) {
   const groups = JSON.parse(p.variantsJson) as VariantGroup[];
   const available = JSON.parse(p.addonsJson) as Addon[];
   const options: ItemOption[] = [];
@@ -105,9 +137,19 @@ ordersRouter.post('/:id/items', async (req, res) => {
   if (p.trackStock && p.stock < d.qty) throw new HttpError(409, `Só restam ${p.stock} de ${p.name}`);
   const { unitPrice, options } = priceItem(p, d.variants, d.addons);
   await prisma.orderItem.create({
-    data: { orderId: id, productId: p.id, sectorId: p.sectorId, name: p.name, unitPrice, qty: d.qty, notes: d.notes, optionsJson: JSON.stringify(options) },
+    data: {
+      orderId: id,
+      productId: p.id,
+      sectorId: p.sectorId,
+      name: p.name,
+      unitPrice,
+      qty: d.qty,
+      notes: d.notes,
+      optionsJson: JSON.stringify(options),
+    },
   });
-  ordersChanged(); res.status(201).json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.status(201).json(orderView(await getOpenOrder(id)));
 });
 
 /** Editar/remover item ainda não enviado */
@@ -118,7 +160,8 @@ ordersRouter.patch('/:id/items/:itemId', async (req, res) => {
   if (item.status !== 'PENDING') throw new HttpError(409, 'Item já foi enviado — use cancelar');
   const d = parse(z.object({ qty: z.number().int().min(1).max(99).optional(), notes: z.string().max(200).optional() }), req.body);
   await prisma.orderItem.update({ where: { id: item.id }, data: d });
-  ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 ordersRouter.delete('/:id/items/:itemId', async (req, res) => {
   const id = idParam(req);
@@ -126,7 +169,8 @@ ordersRouter.delete('/:id/items/:itemId', async (req, res) => {
   if (!item) throw notFound('Item');
   if (item.status !== 'PENDING') throw new HttpError(409, 'Item já foi enviado — use cancelar (com senha do gerente)');
   await prisma.orderItem.delete({ where: { id: item.id } });
-  ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Envia itens pendentes para produção: um pedido (ticket) por setor */
@@ -140,7 +184,10 @@ ordersRouter.post('/:id/send', async (req, res) => {
     const created = [];
     for (const sectorId of [...new Set(pending.map((i) => i.sectorId))]) {
       const t = await tx.ticket.create({ data: { orderId: id, sectorId } });
-      await tx.orderItem.updateMany({ where: { id: { in: pending.filter((i) => i.sectorId === sectorId).map((i) => i.id) } }, data: { status: 'SENT', ticketId: t.id } });
+      await tx.orderItem.updateMany({
+        where: { id: { in: pending.filter((i) => i.sectorId === sectorId).map((i) => i.id) } },
+        data: { status: 'SENT', ticketId: t.id },
+      });
       created.push(t);
     }
     for (const i of pending) {
@@ -154,8 +201,12 @@ ordersRouter.post('/:id/send', async (req, res) => {
   });
   await audit(req, 'enviar_producao', 'comanda', id, { itens: pending.length, setores: tickets.length });
   emit('kitchen', { new: tickets.map((t) => t.id) });
-  if (lowStock.length) { emit('menu'); emit('notify', { text: `⚠️ Estoque baixo: ${lowStock.join(', ')}`, kind: 'warning' }); }
-  ordersChanged(); res.json({ tickets: tickets.map((t) => t.id), order: orderView(await getOpenOrder(id)) });
+  if (lowStock.length) {
+    emit('menu');
+    emit('notify', { text: `⚠️ Estoque baixo: ${lowStock.join(', ')}`, kind: 'warning' });
+  }
+  ordersChanged();
+  res.json({ tickets: tickets.map((t) => t.id), order: orderView(await getOpenOrder(id)) });
 });
 
 ordersRouter.post('/:id/items/:itemId/cancel', async (req, res) => {
@@ -172,37 +223,65 @@ ordersRouter.post('/:id/items/:itemId/cancel', async (req, res) => {
       const p = await tx.product.findUniqueOrThrow({ where: { id: item.productId } });
       if (p.trackStock) await tx.product.update({ where: { id: p.id }, data: { stock: { increment: item.qty } } });
     }
-    await audit(req, 'cancelar_item', 'comanda', id, { item: item.name, qtd: item.qty, valor: item.unitPrice * item.qty, motivo: reason }, manager, tx);
+    await audit(
+      req,
+      'cancelar_item',
+      'comanda',
+      id,
+      { item: item.name, qtd: item.qty, valor: item.unitPrice * item.qty, motivo: reason },
+      manager,
+      tx,
+    );
   });
-  emit('kitchen'); ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  emit('kitchen');
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Transferir itens para outra comanda aberta */
 ordersRouter.post('/:id/transfer-items', async (req, res) => {
   const id = idParam(req);
-  const { itemIds, targetOrderId } = parse(z.object({ itemIds: z.array(z.number().int()).min(1, 'Selecione os itens'), targetOrderId: z.number().int() }), req.body);
+  const { itemIds, targetOrderId } = parse(
+    z.object({ itemIds: z.array(z.number().int()).min(1, 'Selecione os itens'), targetOrderId: z.number().int() }),
+    req.body,
+  );
   if (targetOrderId === id) throw new HttpError(400, 'Escolha outra comanda');
-  await getOpenOrder(id); const target = await getOpenOrder(targetOrderId);
-  const r = await prisma.orderItem.updateMany({ where: { id: { in: itemIds }, orderId: id, status: { not: 'CANCELED' } }, data: { orderId: targetOrderId } });
+  await getOpenOrder(id);
+  const target = await getOpenOrder(targetOrderId);
+  const r = await prisma.orderItem.updateMany({
+    where: { id: { in: itemIds }, orderId: id, status: { not: 'CANCELED' } },
+    data: { orderId: targetOrderId },
+  });
   await audit(req, 'transferir_itens', 'comanda', id, { para: targetOrderId, mesaDestino: target.table?.number, itens: r.count });
-  ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Dividir comanda: itens selecionados vão para uma nova comanda avulsa (conta separada) */
 ordersRouter.post('/:id/split', async (req, res) => {
   const id = idParam(req);
-  const { itemIds, customerName } = parse(z.object({ itemIds: z.array(z.number().int()).min(1, 'Selecione os itens'), customerName: z.string().trim().min(1, 'Informe o nome') }), req.body);
+  const { itemIds, customerName } = parse(
+    z.object({ itemIds: z.array(z.number().int()).min(1, 'Selecione os itens'), customerName: z.string().trim().min(1, 'Informe o nome') }),
+    req.body,
+  );
   const o = await getOpenOrder(id);
   const created = await prisma.$transaction(async (tx) => {
-    const n = await tx.order.create({ data: {
-      type: o.type === 'MESA' ? 'BALCAO' : o.type, customerName: o.table ? `${customerName} (mesa ${o.table.number})` : customerName,
-      people: 1, waiterId: o.waiterId, serviceRate: o.serviceRate, couvert: o.couvert,
-    } });
+    const n = await tx.order.create({
+      data: {
+        type: o.type === 'MESA' ? 'BALCAO' : o.type,
+        customerName: o.table ? `${customerName} (mesa ${o.table.number})` : customerName,
+        people: 1,
+        waiterId: o.waiterId,
+        serviceRate: o.serviceRate,
+        couvert: o.couvert,
+      },
+    });
     await tx.orderItem.updateMany({ where: { id: { in: itemIds }, orderId: id }, data: { orderId: n.id } });
     return n;
   });
   await audit(req, 'dividir_comanda', 'comanda', id, { nova: created.id, itens: itemIds.length });
-  ordersChanged(); res.status(201).json(orderView(await getOpenOrder(created.id)));
+  ordersChanged();
+  res.status(201).json(orderView(await getOpenOrder(created.id)));
 });
 
 /** Trocar de mesa */
@@ -215,7 +294,8 @@ ordersRouter.post('/:id/move', async (req, res) => {
   await prisma.order.update({ where: { id }, data: { tableId: t.id, type: 'MESA' } });
   if (o.tableId) await prisma.table.update({ where: { id: o.tableId }, data: { callingBill: false } });
   await audit(req, 'trocar_mesa', 'comanda', id, { de: o.table?.number, para: t.number });
-  ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Transferir para outro garçom */
@@ -228,22 +308,31 @@ ordersRouter.post('/:id/waiter', async (req, res) => {
   await prisma.order.update({ where: { id }, data: { waiterId } });
   await audit(req, 'transferir_garcom', 'comanda', id, { de: o.waiter.name, para: w.name });
   emit('notify', { text: `Mesa/comanda #${id} transferida para ${w.name}` });
-  ordersChanged(); res.json(orderView(await getOpenOrder(id)));
+  ordersChanged();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Cancelar comanda inteira (gerente) */
 ordersRouter.post('/:id/cancel', async (req: Request, res) => {
   const id = idParam(req);
-  const { reason, auth } = parse(z.object({ reason: z.string().trim().min(3, 'Informe o motivo'), auth: managerAuthSchema.optional() }), req.body);
+  const { reason, auth } = parse(
+    z.object({ reason: z.string().trim().min(3, 'Informe o motivo'), auth: managerAuthSchema.optional() }),
+    req.body,
+  );
   const o = await getOpenOrder(id);
   const hasSent = o.items.some((i) => i.status === 'SENT');
   // comanda sem nada enviado (aberta por engano) pode ser cancelada sem senha
   const manager = hasSent ? await authorizeManager(auth) : undefined;
   await prisma.$transaction(async (tx) => {
-    await tx.orderItem.updateMany({ where: { orderId: id, status: { not: 'CANCELED' } }, data: { status: 'CANCELED', cancelReason: reason } });
+    await tx.orderItem.updateMany({
+      where: { orderId: id, status: { not: 'CANCELED' } },
+      data: { status: 'CANCELED', cancelReason: reason },
+    });
     await tx.order.update({ where: { id }, data: { status: 'CANCELED', closedAt: new Date() } });
     if (o.tableId) await tx.table.update({ where: { id: o.tableId }, data: { callingBill: false } });
     await audit(req, 'cancelar_comanda', 'comanda', id, { motivo: reason, mesa: o.table?.number }, manager, tx);
   });
-  emit('kitchen'); ordersChanged(); res.json({ ok: true });
+  emit('kitchen');
+  ordersChanged();
+  res.json({ ok: true });
 });

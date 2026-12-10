@@ -9,14 +9,19 @@ export function getSocket() {
   if (!socket && token) socket = io({ auth: { token }, transports: ['websocket', 'polling'] });
   return socket;
 }
-export function closeSocket() { socket?.disconnect(); socket = null; }
+export function closeSocket() {
+  socket?.disconnect();
+  socket = null;
+}
 
 /** Escuta um evento do servidor */
 export function useSocketEvent<T = unknown>(event: string, handler: (data: T) => void) {
   useEffect(() => {
     const s = getSocket();
     s?.on(event, handler);
-    return () => { s?.off(event, handler); };
+    return () => {
+      s?.off(event, handler);
+    };
   }, [event, handler]);
 }
 

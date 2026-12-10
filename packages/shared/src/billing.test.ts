@@ -51,7 +51,13 @@ describe('divisão', () => {
     expect(d.reduce((a, b) => a + b)).toBe(1001);
   });
   it('por itens com item compartilhado e taxa', () => {
-    const bill = { items: [{ id: 1, unitPrice: 6000, qty: 1 }, { id: 2, unitPrice: 2000, qty: 1 }], serviceRate: 1000 };
+    const bill = {
+      items: [
+        { id: 1, unitPrice: 6000, qty: 1 },
+        { id: 2, unitPrice: 2000, qty: 1 },
+      ],
+      serviceRate: 1000,
+    };
     // pessoa 0: item1; item2 dividido entre 0 e 1
     const parts = splitByItems(bill, 2, { 1: [0], 2: [0, 1] });
     expect(parts).toEqual([7700, 1100]);
@@ -69,7 +75,10 @@ describe('pagamentos e troco', () => {
     expect(r.remaining).toBe(0);
   });
   it('múltiplas formas e falta', () => {
-    const r = settlePayments(10000, [{ method: 'PIX', amount: 3000 }, { method: 'CREDITO', amount: 5000 }]);
+    const r = settlePayments(10000, [
+      { method: 'PIX', amount: 3000 },
+      { method: 'CREDITO', amount: 5000 },
+    ]);
     expect(r.remaining).toBe(2000);
   });
   it('não aceita pagamento acima do total', () => {

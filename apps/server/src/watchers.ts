@@ -18,7 +18,10 @@ async function tick() {
     const k = `t${t.id}`;
     if (warned.has(k)) continue;
     warned.add(k);
-    emit('notify', { text: `⏰ Atraso: ${t.order.table ? `mesa ${t.order.table.number}` : `#${t.order.id}`} (${t.sector.name}) há mais de ${s.delayMinutes} min`, kind: 'warning' });
+    emit('notify', {
+      text: `⏰ Atraso: ${t.order.table ? `mesa ${t.order.table.number}` : `#${t.order.id}`} (${t.sector.name}) há mais de ${s.delayMinutes} min`,
+      kind: 'warning',
+    });
   }
   const resv = await prisma.reservation.findMany({
     where: { status: 'CONFIRMED', date: { lt: new Date(now - s.reservationToleranceMinutes * 60e3), gt: new Date(now - 6 * 3600e3) } },
@@ -28,6 +31,7 @@ async function tick() {
     if (warned.has(k)) continue;
     warned.add(k);
     emit('notify', { text: `📅 Reserva de ${r.name} (${r.people}p) está atrasada`, kind: 'warning' });
-    emit('tables'); emit('reservations');
+    emit('tables');
+    emit('reservations');
   }
 }

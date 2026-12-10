@@ -6,9 +6,15 @@ import { prisma } from '../db';
 import { HttpError } from './http';
 
 const SECRET = process.env.JWT_SECRET || 'rota304-dev-secret';
-export interface AuthUser { id: number; name: string; role: Role }
+export interface AuthUser {
+  id: number;
+  name: string;
+  role: Role;
+}
 declare module 'express-serve-static-core' {
-  interface Request { user?: AuthUser }
+  interface Request {
+    user?: AuthUser;
+  }
 }
 
 export const hash = (s: string) => bcrypt.hashSync(s, 8);
@@ -30,10 +36,12 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
   next();
 }
 
-export const requirePerm = (...perms: Permission[]) => (req: Request, _res: Response, next: NextFunction) => {
-  if (!perms.some((p) => can(req.user?.role, p))) throw new HttpError(403, 'Seu perfil não tem acesso a esta ação');
-  next();
-};
+export const requirePerm =
+  (...perms: Permission[]) =>
+  (req: Request, _res: Response, next: NextFunction) => {
+    if (!perms.some((p) => can(req.user?.role, p))) throw new HttpError(403, 'Seu perfil não tem acesso a esta ação');
+    next();
+  };
 
 /** Valida senha de gerente/admin para ações sensíveis. */
 export async function authorizeManager(auth?: { username: string; password: string }) {

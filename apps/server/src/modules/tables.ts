@@ -39,8 +39,13 @@ tablesRouter.get('/', requirePerm('mesas.ver', 'reservas.gerir'), async (_req, r
         mergedWith: tables.filter((x) => x.mergedIntoId === t.id).map((x) => x.number),
         mergedIntoNumber: t.mergedIntoId ? master.number : null,
         order: o && {
-          id: o.id, people: o.people, openedAt: o.openedAt, waiter: o.waiter, customerName: o.customerName,
-          partial: partialTotals(o).total, readyTickets: o.tickets.filter((x) => x.status === 'READY').length,
+          id: o.id,
+          people: o.people,
+          openedAt: o.openedAt,
+          waiter: o.waiter,
+          customerName: o.customerName,
+          partial: partialTotals(o).total,
+          readyTickets: o.tickets.filter((x) => x.status === 'READY').length,
         },
         reservation: r && { id: r.id, name: r.name, people: r.people, date: r.date, late },
       };
@@ -52,36 +57,49 @@ tablesRouter.get('/', requirePerm('mesas.ver', 'reservas.gerir'), async (_req, r
 tablesRouter.put('/layout', requirePerm('mesas.editarLayout'), async (req, res) => {
   const items = parse(z.array(z.object({ id: z.number().int(), x: z.number().int(), y: z.number().int() })), req.body);
   await prisma.$transaction(items.map((i) => prisma.table.update({ where: { id: i.id }, data: { x: i.x, y: i.y } })));
-  tablesChanged(); res.json({ ok: true });
+  tablesChanged();
+  res.json({ ok: true });
 });
 tablesRouter.post('/', requirePerm('mesas.editarLayout'), async (req, res) => {
   const d = parse(tableSchema, req.body);
   if (await prisma.table.findUnique({ where: { number: d.number } })) throw new HttpError(409, `Já existe a mesa ${d.number}`);
   const t = await prisma.table.create({ data: d });
-  await audit(req, 'criar', 'mesa', t.id, { number: t.number }); tablesChanged(); res.status(201).json(t);
+  await audit(req, 'criar', 'mesa', t.id, { number: t.number });
+  tablesChanged();
+  res.status(201).json(t);
 });
 tablesRouter.put('/:id', requirePerm('mesas.editarLayout'), async (req, res) => {
   const t = await prisma.table.update({ where: { id: idParam(req) }, data: parse(tableSchema, req.body) });
-  tablesChanged(); res.json(t);
+  tablesChanged();
+  res.json(t);
 });
 tablesRouter.delete('/:id', requirePerm('mesas.editarLayout'), async (req, res) => {
   const id = idParam(req);
-  if (await prisma.order.count({ where: { tableId: id } })) throw new HttpError(409, 'Mesa tem histórico de comandas e não pode ser excluída');
+  if (await prisma.order.count({ where: { tableId: id } }))
+    throw new HttpError(409, 'Mesa tem histórico de comandas e não pode ser excluída');
   await prisma.reservation.updateMany({ where: { tableId: id }, data: { tableId: null } });
   await prisma.table.delete({ where: { id } });
-  await audit(req, 'excluir', 'mesa', id); tablesChanged(); res.status(204).end();
+  await audit(req, 'excluir', 'mesa', id);
+  tablesChanged();
+  res.status(204).end();
 });
 const areaSchema = z.object({ name: z.string().trim().min(2, 'Nome do setor muito curto'), order: z.number().int().default(0) });
 tablesRouter.post('/areas', requirePerm('mesas.editarLayout'), async (req, res) => {
-  const a = await prisma.area.create({ data: parse(areaSchema, req.body) }); tablesChanged(); res.status(201).json(a);
+  const a = await prisma.area.create({ data: parse(areaSchema, req.body) });
+  tablesChanged();
+  res.status(201).json(a);
 });
 tablesRouter.put('/areas/:id', requirePerm('mesas.editarLayout'), async (req, res) => {
-  const a = await prisma.area.update({ where: { id: idParam(req) }, data: parse(areaSchema, req.body) }); tablesChanged(); res.json(a);
+  const a = await prisma.area.update({ where: { id: idParam(req) }, data: parse(areaSchema, req.body) });
+  tablesChanged();
+  res.json(a);
 });
 tablesRouter.delete('/areas/:id', requirePerm('mesas.editarLayout'), async (req, res) => {
   const id = idParam(req);
   if (await prisma.table.count({ where: { areaId: id } })) throw new HttpError(409, 'Remova ou mova as mesas deste setor antes');
-  await prisma.area.delete({ where: { id } }); tablesChanged(); res.status(204).end();
+  await prisma.area.delete({ where: { id } });
+  tablesChanged();
+  res.status(204).end();
 });
 
 // ── Operação
@@ -101,7 +119,10 @@ tablesRouter.post('/:id/merge', requirePerm('comandas.lancar'), async (req, res)
       await tx.table.update({ where: { id: tid }, data: { mergedIntoId: id, callingBill: false } });
       const other = await tx.order.findFirst({ where: { tableId: tid, status: 'OPEN' } });
       if (!other) continue;
-      if (!target) { target = await tx.order.update({ where: { id: other.id }, data: { tableId: id } }); continue; }
+      if (!target) {
+        target = await tx.order.update({ where: { id: other.id }, data: { tableId: id } });
+        continue;
+      }
       await tx.orderItem.updateMany({ where: { orderId: other.id }, data: { orderId: target.id } });
       await tx.ticket.updateMany({ where: { orderId: other.id }, data: { orderId: target.id } });
       await tx.order.update({ where: { id: target.id }, data: { people: target.people + other.people } });
@@ -109,14 +130,18 @@ tablesRouter.post('/:id/merge', requirePerm('comandas.lancar'), async (req, res)
     }
   });
   await audit(req, 'juntar_mesas', 'mesa', id, { mesas: tableIds });
-  tablesChanged(); emit('orders'); res.json({ ok: true });
+  tablesChanged();
+  emit('orders');
+  res.json({ ok: true });
 });
 
 /** Separar: desfaz a junção (a comanda fica na mesa principal). */
 tablesRouter.post('/:id/split', requirePerm('comandas.lancar'), async (req, res) => {
   const id = idParam(req);
   await prisma.table.updateMany({ where: { mergedIntoId: id }, data: { mergedIntoId: null } });
-  await audit(req, 'separar_mesas', 'mesa', id); tablesChanged(); res.json({ ok: true });
+  await audit(req, 'separar_mesas', 'mesa', id);
+  tablesChanged();
+  res.json({ ok: true });
 });
 
 /** Cliente pediu a conta (sinal no mapa) */
@@ -124,5 +149,6 @@ tablesRouter.post('/:id/bill-request', requirePerm('comandas.lancar'), async (re
   const { calling } = parse(z.object({ calling: z.boolean() }), req.body);
   const t = await prisma.table.update({ where: { id: idParam(req) }, data: { callingBill: calling } });
   if (calling) emit('notify', { text: `🧾 Mesa ${t.number} pediu a conta`, kind: 'warning' });
-  tablesChanged(); res.json(t);
+  tablesChanged();
+  res.json(t);
 });

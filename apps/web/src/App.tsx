@@ -10,7 +10,8 @@ import { ManagerAuthHost } from './components/ManagerAuth';
 const Placeholder = ({ title }: { title: string }) => <p className="text-muted">{title} — em construção.</p>;
 const pages: Record<string, React.LazyExoticComponent<() => React.JSX.Element> | (() => React.JSX.Element)> = {};
 const PAGE_FILES = import.meta.glob<{ default: () => React.JSX.Element }>('./pages/*Page.tsx');
-for (const [path, loader] of Object.entries(PAGE_FILES)) pages[path.replace('./pages/', '').replace('Page.tsx', '').toLowerCase()] = lazy(loader);
+for (const [path, loader] of Object.entries(PAGE_FILES))
+  pages[path.replace('./pages/', '').replace('Page.tsx', '').toLowerCase()] = lazy(loader);
 
 function Guard({ perm, children }: { perm: Permission; children: React.ReactNode }) {
   const role = useAuth((s) => s.user?.role);
@@ -24,14 +25,26 @@ export default function App() {
     <BrowserRouter>
       <Toaster />
       <ManagerAuthHost />
-      {!user ? <Login /> : (
+      {!user ? (
+        <Login />
+      ) : (
         <Suspense fallback={<Spinner />}>
           <Routes>
             <Route element={<AppShell />}>
               {NAV.map((n) => {
                 const key = n.to.slice(1);
                 const P = pages[key] ?? (() => <Placeholder title={n.label} />);
-                return <Route key={n.to} path={`${n.to}/*`} element={<Guard perm={n.perm}><P /></Guard>} />;
+                return (
+                  <Route
+                    key={n.to}
+                    path={`${n.to}/*`}
+                    element={
+                      <Guard perm={n.perm}>
+                        <P />
+                      </Guard>
+                    }
+                  />
+                );
               })}
               <Route path="*" element={<Navigate to={home} replace />} />
             </Route>

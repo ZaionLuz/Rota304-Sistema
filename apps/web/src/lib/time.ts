@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 /** Re-renderiza a cada `ms` (cronômetros) */
 export function useNow(ms = 15000) {
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
   return now;
 }
 export function elapsed(from: string | Date, now = Date.now()) {

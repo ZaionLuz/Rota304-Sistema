@@ -14,12 +14,13 @@ import { billingRouter } from './modules/billing';
 import { cashRouter } from './modules/cash';
 import { reservationsRouter } from './modules/reservations';
 import { reportsRouter } from './modules/reports';
+import { adminRouter } from './modules/admin';
 import { settingsRouter } from './modules/settings';
 
 export function createApp() {
   const app = express();
   app.use(cors());
-  app.use(express.json({ limit: '15mb' }));
+  app.use(express.json({ limit: '200mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
   app.use('/api', authenticate);
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api/cash', cashRouter);
   app.use('/api/reservations', reservationsRouter);
   app.use('/api/reports', reportsRouter);
+  app.use('/api/admin', adminRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/kitchen', kitchenRouter);
   app.use('/api/settings', settingsRouter);

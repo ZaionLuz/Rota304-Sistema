@@ -15,9 +15,13 @@ usersRouter.get('/', async (_req, res) => {
 });
 
 function toData(d: ReturnType<typeof userSchema.parse>) {
-  if (d.role === 'GARCOM' && d.pin === undefined && d.username === undefined) {/* ok */}
+  if (d.role === 'GARCOM' && d.pin === undefined && d.username === undefined) {
+    /* ok */
+  }
   return {
-    name: d.name, role: d.role, active: d.active ?? true,
+    name: d.name,
+    role: d.role,
+    active: d.active ?? true,
     ...(d.username !== undefined ? { username: d.username || null } : {}),
     ...(d.password ? { passwordHash: hash(d.password) } : {}),
     ...(d.pin ? { pinHash: hash(d.pin) } : {}),

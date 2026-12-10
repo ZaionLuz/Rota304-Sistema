@@ -12,8 +12,14 @@ export function audit(
 ) {
   return db.auditLog.create({
     data: {
-      userId: req?.user?.id, userName: req?.user?.name, action, entity, entityId,
-      details: JSON.stringify(details), authorizedById: authorizedBy?.id, authorizedBy: authorizedBy?.name,
+      userId: req?.user?.id,
+      userName: req?.user?.name,
+      action,
+      entity,
+      entityId,
+      details: JSON.stringify(details),
+      authorizedById: authorizedBy?.id,
+      authorizedBy: authorizedBy?.name,
     },
   });
 }

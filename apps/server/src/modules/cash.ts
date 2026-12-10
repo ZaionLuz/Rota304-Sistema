@@ -20,7 +20,8 @@ cashRouter.post('/open', async (req, res) => {
   if (await currentSession()) throw new HttpError(409, 'Já existe um caixa aberto');
   const s = await prisma.cashSession.create({ data: { openedById: req.user!.id, openingAmount } });
   await audit(req, 'abrir_caixa', 'caixa', s.id, { fundo: openingAmount });
-  emit('cash'); res.status(201).json(await sessionSummary(s.id));
+  emit('cash');
+  res.status(201).json(await sessionSummary(s.id));
 });
 
 cashRouter.post('/movements', async (req, res) => {
@@ -32,7 +33,8 @@ cashRouter.post('/movements', async (req, res) => {
   }
   await prisma.cashMovement.create({ data: { ...d, sessionId: s.id, userId: req.user!.id } });
   await audit(req, d.type.toLowerCase(), 'caixa', s.id, { valor: d.amount, motivo: d.reason });
-  emit('cash'); res.status(201).json(await sessionSummary(s.id));
+  emit('cash');
+  res.status(201).json(await sessionSummary(s.id));
 });
 
 cashRouter.post('/close', async (req, res) => {
@@ -43,16 +45,32 @@ cashRouter.post('/close', async (req, res) => {
   const { expected } = await sessionSummary(s.id);
   await prisma.cashSession.update({
     where: { id: s.id },
-    data: { closedAt: new Date(), closedById: req.user!.id, countedJson: JSON.stringify(counted), expectedJson: JSON.stringify(expected), notes },
+    data: {
+      closedAt: new Date(),
+      closedById: req.user!.id,
+      countedJson: JSON.stringify(counted),
+      expectedJson: JSON.stringify(expected),
+      notes,
+    },
   });
   const report = await sessionSummary(s.id);
   await audit(req, 'fechar_caixa', 'caixa', s.id, { esperado: expected, contado: counted, diferenca: report.diff });
-  emit('cash'); res.json(report);
+  emit('cash');
+  res.json(report);
 });
 
 cashRouter.get('/sessions', async (_req, res) => {
   const list = await prisma.cashSession.findMany({ orderBy: { openedAt: 'desc' }, take: 60 });
   const users = Object.fromEntries((await prisma.user.findMany({ select: { id: true, name: true } })).map((u) => [u.id, u.name]));
-  res.json(list.map((s) => ({ id: s.id, openedAt: s.openedAt, closedAt: s.closedAt, openingAmount: s.openingAmount, openedBy: users[s.openedById], closedBy: s.closedById ? users[s.closedById] : null })));
+  res.json(
+    list.map((s) => ({
+      id: s.id,
+      openedAt: s.openedAt,
+      closedAt: s.closedAt,
+      openingAmount: s.openingAmount,
+      openedBy: users[s.openedById],
+      closedBy: s.closedById ? users[s.closedById] : null,
+    })),
+  );
 });
 cashRouter.get('/sessions/:id', async (req, res) => res.json(await sessionSummary(idParam(req))));

@@ -13,15 +13,21 @@ import { orderView } from './orders';
 
 export const billingRouter = Router();
 billingRouter.use(requirePerm('comandas.fechar'));
-const changed = () => { emit('orders'); emit('tables'); emit('cash'); };
-const paidSoFar = (o: { payments: { amount: number; refunded: boolean }[] }) => o.payments.filter((p) => !p.refunded).reduce((s, p) => s + p.amount, 0);
+const changed = () => {
+  emit('orders');
+  emit('tables');
+  emit('cash');
+};
+const paidSoFar = (o: { payments: { amount: number; refunded: boolean }[] }) =>
+  o.payments.filter((p) => !p.refunded).reduce((s, p) => s + p.amount, 0);
 
 /** Histórico de comandas fechadas/canceladas (para reimprimir, reabrir) */
 billingRouter.get('/history', async (req, res) => {
   const day = req.query.date ? new Date(String(req.query.date) + 'T00:00:00') : new Date(new Date().setHours(0, 0, 0, 0));
   const orders = await prisma.order.findMany({
     where: { status: { in: ['CLOSED', 'CANCELED'] }, closedAt: { gte: day, lt: new Date(day.getTime() + 86400e3) } },
-    include: orderInclude, orderBy: { closedAt: 'desc' },
+    include: orderInclude,
+    orderBy: { closedAt: 'desc' },
   });
   res.json(orders.map(orderView));
 });
@@ -29,14 +35,25 @@ billingRouter.get('/history', async (req, res) => {
 /** Pagamento parcial com a comanda ainda aberta (ex.: um cliente paga sua parte e vai embora) */
 billingRouter.post('/:id/payments', async (req, res) => {
   const id = idParam(req);
-  const d = parse(z.object({ method: z.enum(PAYMENT_METHODS), amount: z.number().int().positive(), received: z.number().int().optional() }), req.body);
+  const d = parse(
+    z.object({ method: z.enum(PAYMENT_METHODS), amount: z.number().int().positive(), received: z.number().int().optional() }),
+    req.body,
+  );
   const session = await requireOpenSession();
   const o = await getOpenOrder(id);
-  const t = calcBill({ items: billItems(o.items), serviceRate: o.serviceRate, couvert: o.couvert, people: o.people, discountType: o.discountType as never, discountValue: o.discountValue });
+  const t = calcBill({
+    items: billItems(o.items),
+    serviceRate: o.serviceRate,
+    couvert: o.couvert,
+    people: o.people,
+    discountType: o.discountType as never,
+    discountValue: o.discountValue,
+  });
   const r = settlePayments(t.total - paidSoFar(o), [d]);
   await prisma.payment.create({ data: { orderId: id, ...r.payments[0], cashSessionId: session.id } });
   await audit(req, 'pagamento_parcial', 'comanda', id, { forma: d.method, valor: d.amount });
-  changed(); res.status(201).json({ change: r.change, order: orderView(await getOpenOrder(id)) });
+  changed();
+  res.status(201).json({ change: r.change, order: orderView(await getOpenOrder(id)) });
 });
 
 /** Estornar um pagamento parcial (gerente) */
@@ -48,7 +65,8 @@ billingRouter.post('/:id/payments/:pid/refund', async (req, res) => {
   if (!p) throw notFound('Pagamento');
   await prisma.payment.update({ where: { id: p.id }, data: { refunded: true } });
   await audit(req, 'estornar_pagamento', 'comanda', id, { forma: p.method, valor: p.amount }, manager);
-  changed(); res.json(orderView(await getOpenOrder(id)));
+  changed();
+  res.json(orderView(await getOpenOrder(id)));
 });
 
 /** Fechar conta: calcula, registra pagamentos e encerra a comanda numa única transação */
@@ -58,20 +76,36 @@ billingRouter.post('/:id/close', async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const session = await requireOpenSession(tx);
     const o = await getOpenOrder(id, tx);
-    if (o.items.some((i) => i.status === 'PENDING')) throw new HttpError(409, 'Há itens não enviados para produção. Envie ou remova antes de fechar.');
+    if (o.items.some((i) => i.status === 'PENDING'))
+      throw new HttpError(409, 'Há itens não enviados para produção. Envie ou remova antes de fechar.');
     if (!o.items.some((i) => i.status !== 'CANCELED')) throw new HttpError(409, 'Comanda sem itens — cancele em vez de fechar');
-    const t = calcBill({ items: billItems(o.items), serviceRate: d.serviceRate, discountType: d.discountType, discountValue: d.discountValue, couvert: d.couvert, people: o.people });
+    const t = calcBill({
+      items: billItems(o.items),
+      serviceRate: d.serviceRate,
+      discountType: d.discountType,
+      discountValue: d.discountValue,
+      couvert: d.couvert,
+      people: o.people,
+    });
     let manager;
     if (t.discount > 0) manager = await authorizeManager(d.auth);
     const already = paidSoFar(o);
     const settled = settlePayments(t.total - already, d.payments);
-    if (settled.remaining > 0) throw new HttpError(400, `Faltam ${(settled.remaining / 100).toFixed(2).replace('.', ',')} para fechar a conta`);
+    if (settled.remaining > 0)
+      throw new HttpError(400, `Faltam ${(settled.remaining / 100).toFixed(2).replace('.', ',')} para fechar a conta`);
     for (const p of settled.payments) await tx.payment.create({ data: { orderId: id, ...p, cashSessionId: session.id } });
     await tx.order.update({
       where: { id },
       data: {
-        status: 'CLOSED', closedAt: new Date(), serviceRate: d.serviceRate, discountType: d.discountType ?? null, discountValue: d.discountValue,
-        couvert: d.couvert, subtotal: t.subtotal, total: t.total, cashSessionId: session.id,
+        status: 'CLOSED',
+        closedAt: new Date(),
+        serviceRate: d.serviceRate,
+        discountType: d.discountType ?? null,
+        discountValue: d.discountValue,
+        couvert: d.couvert,
+        subtotal: t.subtotal,
+        total: t.total,
+        cashSessionId: session.id,
       },
     });
     if (o.tableId) await tx.table.update({ where: { id: o.tableId }, data: { callingBill: false } });
@@ -102,5 +136,6 @@ billingRouter.post('/:id/reopen', async (req, res) => {
     await tx.order.update({ where: { id }, data: { status: 'OPEN', closedAt: null, cashSessionId: null } });
     await audit(req, 'reabrir_conta', 'comanda', id, { motivo: reason, total: o.total }, manager, tx);
   });
-  changed(); res.json(orderView(await getOpenOrder(id)));
+  changed();
+  res.json(orderView(await getOpenOrder(id)));
 });
