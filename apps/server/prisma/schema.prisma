@@ -1,0 +1,225 @@
+// Valores monetários em CENTAVOS (Int). Campos "enum" são String para manter
+// compatibilidade SQLite <-> PostgreSQL (valores válidos em packages/shared).
+// Campos *Json guardam JSON serializado (trocar por Json ao migrar p/ Postgres).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  username     String?  @unique
+  pinHash      String?
+  passwordHash String?
+  role         String // GARCOM | CAIXA | COZINHA | GERENTE | ADMIN
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  orders       Order[]  @relation("waiter")
+}
+
+model Setting {
+  key   String @id
+  value String // JSON
+}
+
+model Area {
+  id     Int     @id @default(autoincrement())
+  name   String
+  order  Int     @default(0)
+  tables Table[]
+}
+
+model Table {
+  id           Int           @id @default(autoincrement())
+  number       Int           @unique
+  areaId       Int
+  area         Area          @relation(fields: [areaId], references: [id])
+  shape        String        @default("square") // round | square | rect
+  x            Int           @default(0)
+  y            Int           @default(0)
+  seats        Int           @default(4)
+  mergedIntoId Int?
+  callingBill  Boolean       @default(false)
+  orders       Order[]
+  reservations Reservation[]
+}
+
+model ProductionSector {
+  id       Int         @id @default(autoincrement())
+  name     String
+  icon     String      @default("🔥")
+  printer  String?
+  products Product[]
+  tickets  Ticket[]
+  items    OrderItem[]
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  icon     String    @default("🍽️")
+  order    Int       @default(0)
+  products Product[]
+}
+
+model Product {
+  id          Int              @id @default(autoincrement())
+  name        String
+  description String           @default("")
+  price       Int
+  photoUrl    String?
+  categoryId  Int
+  category    Category         @relation(fields: [categoryId], references: [id])
+  sectorId    Int
+  sector      ProductionSector @relation(fields: [sectorId], references: [id])
+  active      Boolean          @default(true)
+  featured    Boolean          @default(false)
+  trackStock  Boolean          @default(false)
+  stock       Int              @default(0)
+  minStock    Int              @default(0)
+  recipe      String           @default("") // ficha técnica
+  variantsJson String          @default("[]") // [{name, choices:[{name, priceDelta}]}]
+  addonsJson  String           @default("[]") // [{name, price}]
+  items       OrderItem[]
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  type         String      @default("MESA") // MESA | BALCAO | RETIRADA | DELIVERY
+  tableId      Int?
+  table        Table?      @relation(fields: [tableId], references: [id])
+  customerName String?
+  people       Int         @default(1)
+  waiterId     Int
+  waiter       User        @relation("waiter", fields: [waiterId], references: [id])
+  status       String      @default("OPEN") // OPEN | CLOSED | CANCELED
+  openedAt     DateTime    @default(now())
+  closedAt     DateTime?
+  serviceRate  Int         @default(1000) // basis points: 1000 = 10%
+  discountType String? // VALUE | PERCENT
+  discountValue Int        @default(0) // centavos ou basis points
+  couvert      Int         @default(0) // por pessoa, centavos
+  subtotal     Int         @default(0)
+  total        Int         @default(0)
+  cashSessionId Int?
+  items        OrderItem[]
+  tickets      Ticket[]
+  payments     Payment[]
+  fiscal       FiscalDocument?
+}
+
+model Ticket {
+  id          Int              @id @default(autoincrement())
+  orderId     Int
+  order       Order            @relation(fields: [orderId], references: [id])
+  sectorId    Int
+  sector      ProductionSector @relation(fields: [sectorId], references: [id])
+  status      String           @default("NEW") // NEW | PREPARING | READY | DELIVERED
+  createdAt   DateTime         @default(now())
+  startedAt   DateTime?
+  readyAt     DateTime?
+  deliveredAt DateTime?
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id          Int              @id @default(autoincrement())
+  orderId     Int
+  order       Order            @relation(fields: [orderId], references: [id])
+  productId   Int
+  product     Product          @relation(fields: [productId], references: [id])
+  sectorId    Int
+  sector      ProductionSector @relation(fields: [sectorId], references: [id])
+  ticketId    Int?
+  ticket      Ticket?          @relation(fields: [ticketId], references: [id])
+  name        String
+  unitPrice   Int
+  qty         Int
+  notes       String           @default("")
+  optionsJson String           @default("[]") // [{label, priceDelta}]
+  status      String           @default("PENDING") // PENDING | SENT | CANCELED
+  createdAt   DateTime         @default(now())
+  cancelReason String?
+}
+
+model Payment {
+  id            Int      @id @default(autoincrement())
+  orderId       Int
+  order         Order    @relation(fields: [orderId], references: [id])
+  method        String // DINHEIRO | PIX | CREDITO | DEBITO | VR
+  amount        Int
+  received      Int      @default(0)
+  change        Int      @default(0)
+  cashSessionId Int?
+  refunded      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model CashSession {
+  id             Int            @id @default(autoincrement())
+  openedById     Int
+  openedAt       DateTime       @default(now())
+  openingAmount  Int
+  closedById     Int?
+  closedAt       DateTime?
+  countedJson    String? // {DINHEIRO: n, PIX: n, ...}
+  expectedJson   String?
+  notes          String?
+  movements      CashMovement[]
+}
+
+model CashMovement {
+  id        Int         @id @default(autoincrement())
+  sessionId Int
+  session   CashSession @relation(fields: [sessionId], references: [id])
+  type      String // SANGRIA | SUPRIMENTO
+  amount    Int
+  reason    String
+  userId    Int
+  createdAt DateTime    @default(now())
+}
+
+model Reservation {
+  id        Int      @id @default(autoincrement())
+  tableId   Int?
+  table     Table?   @relation(fields: [tableId], references: [id])
+  name      String
+  phone     String
+  people    Int
+  date      DateTime
+  status    String   @default("CONFIRMED") // CONFIRMED | SEATED | CANCELED | NO_SHOW
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id             Int      @id @default(autoincrement())
+  userId         Int?
+  userName       String?
+  action         String
+  entity         String
+  entityId       Int?
+  details        String   @default("{}")
+  authorizedById Int?
+  authorizedBy   String?
+  createdAt      DateTime @default(now())
+}
+
+// Estrutura preparada para NFC-e (sem integração ativa)
+model FiscalDocument {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  model     String   @default("65")
+  series    Int      @default(1)
+  number    Int?
+  status    String   @default("PENDENTE") // PENDENTE | AUTORIZADA | REJEITADA | CANCELADA
+  accessKey String?
+  xml       String?
+  createdAt DateTime @default(now())
+}

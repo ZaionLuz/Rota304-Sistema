@@ -1,0 +1,26 @@
+@import './tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; }
+  html[data-theme='light'] { color-scheme: light; }
+  body { @apply bg-bg text-text font-body antialiased; min-height: 100dvh; }
+  h1, h2, h3 { @apply font-head font-semibold tracking-wide; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-primary; }
+  input, select, textarea { @apply bg-surface-2/60 border border-border rounded px-3 min-h-[44px] text-text placeholder:text-muted/70; }
+  input[type='checkbox'] { @apply min-h-0 w-5 h-5 accent-primary; }
+  label { @apply text-sm text-muted; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded font-head uppercase tracking-wider text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed select-none; }
+  .btn-primary { @apply btn bg-primary text-on-primary shadow-btn hover:shadow-btn-hover hover:-translate-y-px active:translate-y-0; }
+  .btn-ghost { @apply btn bg-surface-2/60 text-text border border-border hover:border-primary; }
+  .btn-danger { @apply btn bg-danger text-brand-cream hover:brightness-110; }
+  .btn-success { @apply btn bg-success text-brand-cream hover:brightness-110; }
+  .card { @apply bg-surface border border-border rounded-lg shadow-card; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .kicker { @apply font-mono text-xs uppercase tracking-[0.2em] text-primary; }
+  .num { @apply font-mono tabular-nums; }
+}
