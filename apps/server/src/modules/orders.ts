@@ -304,7 +304,7 @@ ordersRouter.post('/:id/waiter', async (req, res) => {
   const { waiterId } = parse(z.object({ waiterId: z.number().int() }), req.body);
   const o = await getOpenOrder(id);
   const w = await prisma.user.findUnique({ where: { id: waiterId } });
-  if (!w || !w.active || w.role !== 'GARCOM') throw new HttpError(400, 'Garçom inválido');
+  if (!w || !w.active || !w.pinHash) throw new HttpError(400, 'Garçom inválido');
   await prisma.order.update({ where: { id }, data: { waiterId } });
   await audit(req, 'transferir_garcom', 'comanda', id, { de: o.waiter.name, para: w.name });
   emit('notify', { text: `Mesa/comanda #${id} transferida para ${w.name}` });

@@ -72,7 +72,7 @@ function Users() {
               <tr key={u.id} className="border-t border-border">
                 <td className="p-3 font-medium">{u.name}</td>
                 <td>{ROLE_LABEL[u.role]}</td>
-                <td className="text-muted">{u.role === 'GARCOM' ? (u.hasPin ? 'PIN' : '—') : u.username}</td>
+                <td className="text-muted">{[u.username, u.hasPin && 'PIN'].filter(Boolean).join(' + ') || '—'}</td>
                 <td>
                   {u.active ? (
                     <span className="chip bg-success text-brand-cream">Ativo</span>
@@ -154,15 +154,14 @@ function UserModal({ u, onClose }: { u: Partial<U> & { password?: string; pin?: 
         <label className="flex items-center gap-2 pt-6 text-text">
           <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Ativo
         </label>
-        {waiter ? (
-          <Field label={f.id ? 'Novo PIN (deixe vazio p/ manter)' : 'PIN (4 a 6 dígitos)'}>
-            <input
-              inputMode="numeric"
-              value={f.pin ?? ''}
-              onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
-            />
-          </Field>
-        ) : (
+        <Field label={f.id ? 'Novo PIN (vazio mantém)' : waiter ? 'PIN (4 a 6 dígitos)' : 'PIN (opcional, p/ lançar mesas)'}>
+          <input
+            inputMode="numeric"
+            value={f.pin ?? ''}
+            onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+          />
+        </Field>
+        {!waiter && (
           <>
             <Field label="Usuário">
               <input value={f.username ?? ''} onChange={(e) => setF({ ...f, username: e.target.value })} autoComplete="off" />

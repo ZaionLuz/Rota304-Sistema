@@ -13,17 +13,14 @@ const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
 
 export async function seed() {
   const userData = [
-    { name: 'Administrador', username: 'admin', passwordHash: h('admin123'), role: 'ADMIN' },
+    // Dono: entra pelo PIN (como garçom) ou por usuário/senha, com acesso total
+    { name: 'Guilherme', username: 'guilherme', passwordHash: h('guilherme123'), pinHash: h('1234'), role: 'ADMIN' },
     { name: 'Seu Raimundo (Gerente)', username: 'gerente', passwordHash: h('gerente123'), role: 'GERENTE' },
     { name: 'Francisca (Caixa)', username: 'caixa', passwordHash: h('caixa123'), role: 'CAIXA' },
     { name: 'Dona Lúcia (Cozinha)', username: 'cozinha', passwordHash: h('cozinha123'), role: 'COZINHA' },
-    { name: 'João', pinHash: h('1111'), role: 'GARCOM' },
-    { name: 'Maria', pinHash: h('2222'), role: 'GARCOM' },
-    { name: 'Pedro', pinHash: h('3333'), role: 'GARCOM' },
   ];
   const users: { id: number; name: string }[] = [];
   for (const data of userData) users.push(await prisma.user.create({ data }));
-  const waiters = users.slice(4);
 
   await prisma.setting.create({
     data: { key: 'restaurant', value: JSON.stringify({ ...DEFAULT_SETTINGS, pixKey: 'pix@rota304.com.br', cnpj: '00.000.000/0001-00' }) },
@@ -88,6 +85,16 @@ export async function seed() {
     );
   }
 
+  // SEED_DEMO=false: começa limpo (sem vendas/reservas fictícias) — para uso real
+  if (process.env.SEED_DEMO !== 'false') await demoHistory(users, products, tables);
+  console.log(`✅ Seed: ${users.length} usuários, ${products.length} produtos, ${tables.length} mesas`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) seed().finally(() => prisma.$disconnect());
+
+
+async function demoHistory(users: { id: number; name: string }[], products: { id: number; price: number; sectorId: number; name: string }[], tables: { id: number }[]) {
+  const waiters = [users[0]];
   // Histórico de 30 dias (comandas fechadas) para relatórios
   const now = new Date();
   for (let d = 30; d >= 1; d--) {
@@ -214,7 +221,4 @@ export async function seed() {
   await prisma.reservation.create({
     data: { name: 'Família Albuquerque', phone: '(88) 99999-0304', people: 6, date: tonight, tableId: tables[2].id, notes: 'Aniversário' },
   });
-  console.log(`✅ Seed: ${users.length} usuários, ${products.length} produtos, ${tables.length} mesas`);
 }
-
-if (import.meta.url === `file://${process.argv[1]}`) seed().finally(() => prisma.$disconnect());

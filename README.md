@@ -20,11 +20,10 @@ Pronto. O comando cria o banco SQLite (se não existir), carrega os dados de exe
 
 | Perfil        | Acesso                                                      |
 | ------------- | ----------------------------------------------------------- |
-| Garçom        | João — PIN `1111` · Maria — PIN `2222` · Pedro — PIN `3333` |
+| Dono (Admin)  | **Guilherme** — PIN `1234` (aba Garçom) ou `guilherme` / `guilherme123` |
 | Caixa         | `caixa` / `caixa123`                                        |
 | Cozinha/Bar   | `cozinha` / `cozinha123`                                    |
 | Gerente       | `gerente` / `gerente123` (autoriza ações sensíveis)         |
-| Administrador | `admin` / `admin123`                                        |
 
 > Troque todas as senhas em **Admin → Usuários** e o `JWT_SECRET` em `apps/server/.env` antes de usar de verdade.
 
@@ -38,6 +37,20 @@ Pronto. O comando cria o banco SQLite (se não existir), carrega os dados de exe
 | `npm start`                       | Build de produção; a API passa a servir o app em http://localhost:3304               |
 
 **Zerar os dados de exemplo:** pare o sistema, apague `apps/server/prisma/rota304.db` e rode `npm run dev` de novo.
+
+## Colocar no ar (site de verdade, grátis)
+
+Usa **Render** (hospeda o sistema) + **Neon** (banco PostgreSQL grátis e permanente). O projeto já vem pronto (`render.yaml`).
+
+1. **Banco:** crie conta em neon.tech → *New Project* (região São Paulo, se houver) → copie a *connection string* (`postgresql://...`).
+2. **Sistema:** em render.com → *New* → *Blueprint* → escolha o repositório `Rota304-Sistema` e a branch → quando pedir `DATABASE_URL`, cole a string do Neon → *Apply*.
+3. Aguarde o build (~5 min). O endereço fica tipo `https://rota304.onrender.com`. Abra no celular e "Adicionar à tela inicial".
+
+Observações:
+- No plano grátis o Render "dorme" após 15 min sem uso: o primeiro acesso demora ~1 min. Para uso diário no restaurante, use o plano pago mais barato (sem sono).
+- `SEED_DEMO=true` carrega 30 dias de vendas fictícias para demonstração. Para começar a usar de verdade: no Neon apague e recrie o banco (ou crie outro), mude `SEED_DEMO` para `false` no Render e reinicie.
+- Fotos de produtos enviadas ficam no disco do servidor, que no Render grátis é apagado a cada deploy.
+- Troque a senha do Guilherme e dos demais usuários assim que publicar.
 
 ## Link HTTPS para testar no celular (demo)
 

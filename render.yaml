@@ -1,0 +1,20 @@
+# Deploy no Render (render.com → New → Blueprint → escolha este repositório)
+services:
+  - type: web
+    name: rota304
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run deploy:build
+    startCommand: npm run deploy:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL # cole a URL do PostgreSQL (ex.: Neon) no painel
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TZ
+        value: America/Fortaleza
+      - key: SEED_DEMO # "false" = começa sem vendas fictícias
+        value: 'true'
+      - key: NODE_VERSION
+        value: '22'

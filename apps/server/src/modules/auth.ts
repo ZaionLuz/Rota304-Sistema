@@ -11,10 +11,14 @@ const issue = (u: { id: number; name: string; role: string }) => {
   return { token: signToken(user), user };
 };
 
-/** Lista pública de garçons ativos para a tela de PIN */
+/** Lista pública de quem entra por PIN (garçons e quem tiver PIN cadastrado) */
 authRouter.get('/waiters', async (_req, res) => {
   res.json(
-    await prisma.user.findMany({ where: { role: 'GARCOM', active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    await prisma.user.findMany({
+      where: { pinHash: { not: null }, active: true },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    }),
   );
 });
 

@@ -2,28 +2,36 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { prisma } from '../src/db';
+import { hash } from '../src/lib/auth';
 
 const app = createApp();
 const J = (t: string) => ({ Authorization: `Bearer ${t}` });
-let waiter = '',
+let owner = '',
+  waiter = '',
   cashier = '',
   cook = '',
   manager = '';
 const MANAGER = { username: 'gerente', password: 'gerente123' };
 
 beforeAll(async () => {
-  const joao = await prisma.user.findFirstOrThrow({ where: { name: 'João' } });
-  waiter = (await request(app).post('/api/auth/pin').send({ userId: joao.id, pin: '1111' })).body.token;
+  const dono = await prisma.user.findFirstOrThrow({ where: { name: 'Guilherme' } });
+  owner = (await request(app).post('/api/auth/pin').send({ userId: dono.id, pin: '1234' })).body.token;
+  const g = await prisma.user.create({ data: { name: 'Garçom Teste', role: 'GARCOM', pinHash: hash('5555') } });
+  waiter = (await request(app).post('/api/auth/pin').send({ userId: g.id, pin: '5555' })).body.token;
   cashier = (await request(app).post('/api/auth/login').send({ username: 'caixa', password: 'caixa123' })).body.token;
   cook = (await request(app).post('/api/auth/login').send({ username: 'cozinha', password: 'cozinha123' })).body.token;
   manager = (await request(app).post('/api/auth/login').send(MANAGER)).body.token;
-  expect(waiter && cashier && cook && manager).toBeTruthy();
+  expect(owner && waiter && cashier && cook && manager).toBeTruthy();
 });
 
 const product = (name: string) => prisma.product.findFirstOrThrow({ where: { name } });
 const tableId = async (n: number) => (await prisma.table.findUniqueOrThrow({ where: { number: n } })).id;
 
 describe('autenticação e perfis', () => {
+  it('dono (Guilherme) entra por PIN com acesso total', async () => {
+    expect((await request(app).get('/api/reports').set(J(owner))).status).toBe(200);
+    expect((await request(app).get('/api/users').set(J(owner))).status).toBe(200);
+  });
   it('PIN errado é recusado', async () => {
     const r = await request(app).post('/api/auth/pin').send({ userId: 1, pin: '0000' });
     expect(r.status).toBe(401);

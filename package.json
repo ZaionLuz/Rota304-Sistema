@@ -14,7 +14,9 @@
     "seed": "npm run seed -w apps/server",
     "start": "npm run build && npm run db:setup -w apps/server && npm run start -w apps/server",
     "typecheck": "tsc --noEmit -p apps/server && tsc --noEmit -p apps/web",
-    "demo": "npm run build && npm run db:setup -w apps/server && node scripts/paralelo.mjs \"app|run start -w apps/server\" \"tunel|exec -y cloudflared -- tunnel --url http://localhost:3304\""
+    "demo": "npm run build && npm run db:setup -w apps/server && node scripts/paralelo.mjs \"app|run start -w apps/server\" \"tunel|exec -y cloudflared -- tunnel --url http://localhost:3304\"",
+    "deploy:build": "node scripts/prisma-provider.mjs && npm run build && cd apps/server && npx prisma generate",
+    "deploy:start": "node scripts/prisma-provider.mjs && cd apps/server && npx prisma db push --skip-generate && npx tsx prisma/seed-if-empty.ts && npx tsx src/index.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
