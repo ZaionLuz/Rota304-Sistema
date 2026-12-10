@@ -40,11 +40,12 @@ Pronto. O comando cria o banco SQLite (se não existir), carrega os dados de exe
 
 ## Colocar no ar (site de verdade, grátis)
 
-Usa **Render** (hospeda o sistema) + **Neon** (banco PostgreSQL grátis e permanente). O projeto já vem pronto (`render.yaml`).
+Tudo no **Render** (o `render.yaml` cria o site e o banco PostgreSQL juntos):
 
-1. **Banco:** crie conta em neon.tech → *New Project* (região São Paulo, se houver) → copie a *connection string* (`postgresql://...`).
-2. **Sistema:** em render.com → *New* → *Blueprint* → escolha o repositório `Rota304-Sistema` e a branch → quando pedir `DATABASE_URL`, cole a string do Neon → *Apply*.
-3. Aguarde o build (~5 min). O endereço fica tipo `https://rota304.onrender.com`. Abra no celular e "Adicionar à tela inicial".
+1. render.com → *New* → **Blueprint** → escolha o repositório `Rota304-Sistema` e a branch → *Apply*.
+2. Aguarde o build (~5 min). O endereço fica tipo `https://rota304.onrender.com`. Abra no celular e "Adicionar à tela inicial".
+
+O banco grátis do Render expira em 30 dias: depois disso, troque para um plano pago no painel ou use um PostgreSQL externo grátis (ex.: Neon) colocando a URL dele em `DATABASE_URL`.
 
 Observações:
 - No plano grátis o Render "dorme" após 15 min sem uso: o primeiro acesso demora ~1 min. Para uso diário no restaurante, use o plano pago mais barato (sem sono).
