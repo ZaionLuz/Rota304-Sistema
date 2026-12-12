@@ -6,3 +6,4 @@ dist
 backups/
 dev-dist
 uploads/
+apps/web/dist-demo

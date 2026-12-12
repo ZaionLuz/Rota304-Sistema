@@ -1,0 +1,4 @@
+.demo-banner{position:sticky;top:0;z-index:9999;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#1a110a;border-bottom:1px solid rgba(255,140,40,.35);color:#f3e2cf;font:500 12.5px/1.4 system-ui,sans-serif}
+.demo-banner span{flex:1;min-width:0}.demo-banner b{color:#ff9a3c}
+.demo-banner button{flex:none;border:1px solid rgba(255,140,40,.5);background:transparent;color:#ffb36b;border-radius:999px;padding:6px 12px;font:600 12px system-ui,sans-serif;cursor:pointer}
+@media (max-width:640px){.demo-banner{font-size:11px;padding:6px 10px}}
